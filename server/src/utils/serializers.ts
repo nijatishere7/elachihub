@@ -1,0 +1,22 @@
+import User, { type UserDoc } from '../models/User';
+
+/** İstifadəçini client-ə göndərmək üçün təhlükəsiz forma (şifrə hash-i, tokenVersion yoxdur) */
+export const publicUser = async (user: UserDoc) => {
+  let mentorName: string | null = null;
+  if (user.role === 'mentee' && user.mentorId) {
+    const mentor = await User.findById(user.mentorId).select('fullName');
+    mentorName = mentor?.fullName ?? null;
+  }
+
+  return {
+    id: user._id.toString(),
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    mentorId: user.mentorId?.toString() ?? null,
+    mentorLinkStatus: user.role === 'mentee' ? user.mentorLinkStatus : null,
+    mentorName,
+    inviteCode: user.role === 'mentor' ? (user.inviteCode ?? null) : null,
+    mustChangePassword: user.mustChangePassword,
+  };
+};

@@ -1,0 +1,27 @@
+# Asılılıqlar və build
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Gizli məlumatlar (heç vaxt git-ə əlavə etməyin!)
+.env
+.env.*
+!.env.example
+*.local
+
+# Loglar
+logs/
+*.log
+npm-debug.log*
+
+# Redaktor və sistem faylları
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Claude Code yerli ayarları
+.claude/settings.local.json

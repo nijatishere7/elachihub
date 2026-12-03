@@ -1,0 +1,83 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import api, { TOKEN_KEY, UNAUTHORIZED_EVENT } from '../services/api';
+import type { User } from '../types';
+
+interface AuthContextValue {
+  user: User | null;
+  /** Səhifə açılarkən saxlanmış token yoxlanılır */
+  loading: boolean;
+  /** Sessiya istifadə zamanı bitibsə giriş səhifəsində bildiriş göstərmək üçün */
+  sessionExpired: boolean;
+  signIn: (token: string, user: User) => void;
+  signOut: () => void;
+  setUser: (user: User) => void;
+  refresh: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUserState] = useState<User | null>(null);
+  const [loading, setLoading] = useState(() => !!localStorage.getItem(TOKEN_KEY));
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    if (!localStorage.getItem(TOKEN_KEY)) return;
+    api
+      .get<User>('/auth/me')
+      .then(({ data }) => setUserState(data))
+      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // Token vaxtı bitəndə və ya etibarsız olanda (api.ts interceptor-u xəbər verir)
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setUserState((prev) => {
+        if (prev) setSessionExpired(true);
+        return null;
+      });
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, []);
+
+  const signIn = useCallback((token: string, u: User) => {
+    localStorage.setItem(TOKEN_KEY, token);
+    setSessionExpired(false);
+    setUserState(u);
+  }, []);
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setSessionExpired(false);
+    setUserState(null);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const { data } = await api.get<User>('/auth/me');
+    setUserState(data);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, loading, sessionExpired, signIn, signOut, setUser: setUserState, refresh }),
+    [user, loading, sessionExpired, signIn, signOut, refresh]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth AuthProvider daxilində istifadə olunmalıdır');
+  return ctx;
+}
+
+/** Yalnız giriş etmiş istifadəçi olan səhifələrdə (qoruyucu route-ların daxilində) */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useCurrentUser(): User {
+  const { user } = useAuth();
+  if (!user) throw new Error('İstifadəçi tapılmadı');
+  return user;
+}
