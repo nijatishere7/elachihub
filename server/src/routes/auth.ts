@@ -1,0 +1,195 @@
+import { Router, type Response } from 'express';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import User, { type UserDoc } from '../models/User';
+import MentorInvite from '../models/MentorInvite';
+import { protect, signToken, currentUser, type AuthRequest } from '../middleware/auth';
+import { HttpError, parse } from '../utils/http';
+import { generateCode, hashCode, normalizeCode } from '../utils/codes';
+import { publicUser } from '../utils/serializers';
+import { notify } from '../services/notifications';
+
+const router = Router();
+
+const BCRYPT_ROUNDS = 12;
+// İstifadəçi tapılmadıqda da bcrypt müqayisəsi aparılır ki, cavab vaxtından e-poçtun mövcudluğu bilinməsin
+const DUMMY_HASH = bcrypt.hashSync('elachihub-timing-dummy', BCRYPT_ROUNDS);
+
+const emailSchema = z
+  .string({ message: 'E-poçt daxil edin' })
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ message: 'E-poçt ünvanı düzgün deyil' }))
+  .refine((v) => v.length <= 254, { message: 'E-poçt ünvanı çox uzundur' });
+
+const passwordSchema = z
+  .string({ message: 'Şifrə daxil edin' })
+  .min(8, { message: 'Şifrə ən azı 8 simvol olmalıdır' })
+  .max(128, { message: 'Şifrə ən çox 128 simvol ola bilər' });
+
+const codeSchema = z
+  .string({ message: 'Kodu daxil edin' })
+  .trim()
+  .min(1, { message: 'Kodu daxil edin' })
+  .max(40, { message: 'Kod yanlışdır' })
+  .transform(normalizeCode);
+
+const registerSchema = z.object({
+  fullName: z
+    .string({ message: 'Ad soyad daxil edin' })
+    .trim()
+    .min(3, { message: 'Ad soyad ən azı 3 simvol olmalıdır' })
+    .max(80, { message: 'Ad soyad çox uzundur' }),
+  email: emailSchema,
+  password: passwordSchema,
+  role: z.enum(['mentor', 'mentee'], { message: 'Rol yanlışdır' }),
+  // Mentor üçün: koordinatorun verdiyi birdəfəlik dəvət kodu (MNT-...)
+  // Menti üçün: mentorun qrup kodu (ELC-...)
+  code: codeSchema,
+});
+
+const loginSchema = z.object({
+  email: z.string({ message: 'E-poçt daxil edin' }).trim().toLowerCase().max(254),
+  password: z.string({ message: 'Şifrə daxil edin' }).max(128),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string({ message: 'Hazırkı şifrəni daxil edin' }).max(128),
+  newPassword: passwordSchema,
+});
+
+const joinMentorSchema = z.object({ code: codeSchema });
+
+const INVALID_CODE = 'Kod yanlışdır və ya vaxtı bitib';
+
+/** Mentor üçün unikal qrup kodu yaradır */
+export const generateUniqueInviteCode = async (): Promise<string> => {
+  for (let i = 0; i < 10; i++) {
+    const code = generateCode('ELC');
+    if (!(await User.exists({ inviteCode: code }))) return code;
+  }
+  throw new Error('Unikal qrup kodu yaradıla bilmədi');
+};
+
+const authResponse = async (res: Response, user: UserDoc, status = 200) => {
+  res.status(status).json({ token: signToken(user), user: await publicUser(user) });
+};
+
+// Qeydiyyat
+router.post('/register', async (req, res) => {
+  const { fullName, email, password, role, code } = parse(registerSchema, req.body);
+
+  if (await User.exists({ email })) {
+    throw new HttpError(409, 'Bu e-poçt ilə artıq hesab mövcuddur');
+  }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+  if (role === 'mentor') {
+    // Dəvət kodunu atomik şəkildə "istifadə olunmuş" kimi qeyd edirik ki, eyni kod iki dəfə işləməsin
+    const invite = await MentorInvite.findOneAndUpdate(
+      { codeHash: hashCode(code), usedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { usedAt: new Date() } },
+      { new: true }
+    );
+    if (!invite) throw new HttpError(400, INVALID_CODE);
+
+    try {
+      const user = await User.create({
+        fullName,
+        email,
+        passwordHash,
+        role: 'mentor',
+        inviteCode: await generateUniqueInviteCode(),
+      });
+      invite.usedBy = user._id;
+      await invite.save();
+      await authResponse(res, user, 201);
+    } catch (err) {
+      // Hesab yaradılmadısa, kod yenidən istifadə oluna bilsin
+      await MentorInvite.updateOne({ _id: invite._id }, { $set: { usedAt: null } });
+      throw err;
+    }
+    return;
+  }
+
+  const mentor = await User.findOne({ role: 'mentor', inviteCode: code });
+  if (!mentor) throw new HttpError(400, INVALID_CODE);
+
+  const user = await User.create({
+    fullName,
+    email,
+    passwordHash,
+    role: 'mentee',
+    mentorId: mentor._id,
+    mentorLinkStatus: 'pending',
+  });
+  await notify([mentor._id], 'join_request', `${user.fullName} qrupunuza qoşulmaq istəyir`);
+  await authResponse(res, user, 201);
+});
+
+// Giriş
+router.post('/login', async (req, res) => {
+  const { email, password } = parse(loginSchema, req.body);
+
+  const user = await User.findOne({ email });
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
+    throw new HttpError(401, 'E-poçt və ya şifrə yanlışdır');
+  }
+
+  await authResponse(res, user);
+});
+
+// Hazırkı istifadəçi
+router.get('/me', protect, async (req: AuthRequest, res) => {
+  res.json(await publicUser(currentUser(req)));
+});
+
+// Şifrəni dəyiş (bütün köhnə sessiyalar etibarsız olur)
+router.post('/change-password', protect, async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { currentPassword, newPassword } = parse(changePasswordSchema, req.body);
+
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw new HttpError(400, 'Hazırkı şifrə yanlışdır');
+  }
+  if (currentPassword === newPassword) {
+    throw new HttpError(400, 'Yeni şifrə köhnəsindən fərqli olmalıdır');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  user.mustChangePassword = false;
+  user.tokenVersion += 1;
+  await user.save();
+
+  await authResponse(res, user);
+});
+
+// Menti: mentorun qrup koduna qoşulma sorğusu (yeni mentora keçid də daxil olmaqla)
+router.post('/join-mentor', protect, async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  if (user.role !== 'mentee') {
+    throw new HttpError(403, 'Bu əməliyyat yalnız mentilər üçündür');
+  }
+  if (user.mustChangePassword) {
+    throw new HttpError(403, 'Davam etmək üçün şifrənizi dəyişin', 'PASSWORD_CHANGE_REQUIRED');
+  }
+
+  const { code } = parse(joinMentorSchema, req.body);
+  const mentor = await User.findOne({ role: 'mentor', inviteCode: code });
+  if (!mentor) throw new HttpError(400, INVALID_CODE);
+
+  if (user.mentorId?.equals(mentor._id) && user.mentorLinkStatus !== 'none') {
+    throw new HttpError(400, 'Artıq bu mentora qoşulmusunuz və ya sorğunuz gözləmədədir');
+  }
+
+  user.mentorId = mentor._id;
+  user.mentorLinkStatus = 'pending';
+  await user.save();
+  await notify([mentor._id], 'join_request', `${user.fullName} qrupunuza qoşulmaq istəyir`);
+
+  res.json(await publicUser(user));
+});
+
+export default router;
