@@ -1,9 +1,11 @@
 import MentorInvite from '../models/MentorInvite';
 import User from '../models/User';
-import { generateCode, hashCode } from '../utils/codes';
+import { generateCode, hashCode, normalizeCode } from '../utils/codes';
 import { requireArg, runCli } from './_cli';
 
-const USAGE = 'npm run mentor-invite -- --name "Ad Soyad" [--days 7]   |   npm run mentor-invite -- --list';
+const USAGE =
+  'npm run mentor-invite -- --name "Ad Soyad" [--days 7]   |   npm run mentor-invite -- --list   |   ' +
+  'npm run mentor-invite -- --revoke MNT-XXXX-XXXX';
 
 runCli(
   USAGE,
@@ -11,8 +13,20 @@ runCli(
     name: { type: 'string' },
     days: { type: 'string' },
     list: { type: 'boolean' },
+    revoke: { type: 'string' },
   },
   async (values) => {
+    if (typeof values.revoke === 'string') {
+      // Kod səhv şəxsə göndərilibsə: istifadə olunmamış kodu dərhal etibarsız et
+      const res = await MentorInvite.updateOne(
+        { codeHash: hashCode(normalizeCode(values.revoke)), usedAt: null, expiresAt: { $gt: new Date() } },
+        { $set: { expiresAt: new Date() } }
+      );
+      if (res.modifiedCount === 0) throw new Error('Aktiv (istifadə olunmamış) belə kod tapılmadı');
+      console.log('\nKod ləğv edildi. Artıq onunla qeydiyyat mümkün deyil.\n');
+      return;
+    }
+
     if (values.list) {
       const invites = await MentorInvite.find().sort({ createdAt: -1 }).limit(50);
       if (invites.length === 0) {

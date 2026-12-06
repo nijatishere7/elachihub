@@ -49,12 +49,19 @@ export function StatsCards({ tasks, user, now }: { tasks: TaskItem[]; user: User
           <Clock className="w-4 h-4" aria-hidden />
           <span className="nums">{dueSoon}</span> tapşırığın son tarixi {URGENT_HOURS} saat ərzindədir
         </span>
-        {user.role === 'mentor' && (
-          <span className={`inline-flex items-center gap-1.5 ${awaitingReview > 0 ? 'text-accent-ink font-medium' : 'text-muted'}`}>
-            <Inbox className="w-4 h-4" aria-hidden />
-            <span className="nums">{awaitingReview}</span> iş yoxlamanızı gözləyir
-          </span>
-        )}
+        {/* Mentor: yoxlama növbəsinə keçid (siyahıda ən yuxarıdakı qrup) */}
+        {user.role === 'mentor' &&
+          (awaitingReview > 0 ? (
+            <a href="#bucket-review" className="inline-flex items-center gap-1.5 rounded text-accent-ink font-medium underline decoration-accent-ink/30 underline-offset-2 hover:decoration-accent-ink">
+              <Inbox className="w-4 h-4" aria-hidden />
+              <span className="nums">{awaitingReview}</span> iş yoxlamanızı gözləyir
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-muted">
+              <Inbox className="w-4 h-4" aria-hidden />
+              <span className="nums">0</span> iş yoxlamanızı gözləyir
+            </span>
+          ))}
       </div>
     </section>
   );

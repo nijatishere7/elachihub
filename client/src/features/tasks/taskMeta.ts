@@ -65,3 +65,50 @@ export type RunAction = (request: () => Promise<unknown>, okMessage: string | nu
 
 /** Şəxsi tapşırıqda status sərbəst seçilir */
 export const PERSONAL_SELECTABLE: TaskStatus[] = ['todo', 'in_progress', 'done'];
+
+/** Gecikmə: hələ üzərində işlənən (təhvil verilməmiş) icra varsa və son tarix keçibsə */
+export const isTaskOverdue = (task: TaskItem, user: User, now: number): boolean => {
+  const stillOpen =
+    user.role === 'mentor' && task.type !== 'personal'
+      ? (task.assignees ?? []).some((a) => OPEN_STATUSES.includes(a.status))
+      : OPEN_STATUSES.includes(effectiveStatus(task, user));
+  return stillOpen && new Date(task.deadline).getTime() < now;
+};
+
+export type Bucket = 'review' | 'overdue' | 'today' | 'week' | 'later' | 'done';
+
+export const BUCKET_LABEL: Record<Bucket, string> = {
+  review: 'Yoxlama gözləyir',
+  overdue: 'Gecikən',
+  today: 'Bu gün',
+  week: 'Bu həftə',
+  later: 'Sonra',
+  done: 'Tamamlanıb',
+};
+
+/** Mentor yoxlamanı ən yuxarıda görür; menti üçün yoxlamadakı iş artıq onun növbəsində deyil */
+export const BUCKET_ORDER: Record<User['role'], Bucket[]> = {
+  mentor: ['review', 'overdue', 'today', 'week', 'later', 'done'],
+  mentee: ['overdue', 'today', 'week', 'later', 'review', 'done'],
+};
+
+const WEEK_MS = 7 * 24 * 3_600_000;
+
+export const bucketOf = (task: TaskItem, user: User, now: number): Bucket => {
+  const status = effectiveStatus(task, user);
+  if (status === 'done') return 'done';
+  if (status === 'submitted') return 'review';
+  if (isTaskOverdue(task, user, now)) return 'overdue';
+  const due = new Date(task.deadline);
+  const endOfToday = new Date(now);
+  endOfToday.setHours(23, 59, 59, 999);
+  if (due <= endOfToday) return 'today';
+  return due.getTime() - now <= WEEK_MS ? 'week' : 'later';
+};
+
+/** Mentorun yoxlama növbəsi: ən çox gözləyən təhvil birinci */
+export const oldestSubmission = (task: TaskItem): number =>
+  Math.min(
+    ...(task.assignees ?? []).filter((a) => a.status === 'submitted' && a.submittedAt).map((a) => new Date(a.submittedAt!).getTime()),
+    Infinity
+  );

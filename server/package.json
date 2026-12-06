@@ -12,7 +12,9 @@
     "mentor-invite": "tsx src/scripts/mentorInvite.ts",
     "reset-password": "tsx src/scripts/resetPassword.ts",
     "transfer-mentees": "tsx src/scripts/transferMentees.ts",
-    "delete-user": "tsx src/scripts/deleteUser.ts"
+    "delete-user": "tsx src/scripts/deleteUser.ts",
+    "deactivate-user": "tsx src/scripts/deactivateUser.ts",
+    "report": "tsx src/scripts/report.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

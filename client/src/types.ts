@@ -101,7 +101,9 @@ export type NotificationType =
   | 'changes_requested'
   | 'join_request'
   | 'join_approved'
-  | 'mentee_left';
+  | 'mentee_left'
+  | 'join_rejected'
+  | 'removed_from_group';
 
 export interface AppNotification {
   id: string;

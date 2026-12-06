@@ -5,21 +5,31 @@ import { isoToLocalInput, localInputToIso } from '../../utils/datetime';
 import { hintClass, inputClass, labelClass, panelClass, primaryButtonClass } from '../../components/ui';
 import type { MenteeProgress, TaskType, User } from '../../types';
 
+/** Mövcud tapşırığın surəti: forma bununla doldurulur (son tarix boş qalır) */
+export interface TaskDraft {
+  key: number;
+  title: string;
+  shortNote: string;
+  type: TaskType;
+  assignedToId: string;
+}
+
 interface Props {
   user: User;
+  draft?: TaskDraft | null;
   /** Mentor üçün fərdi tapşırıqda seçiləcək mentilər */
   mentees: MenteeProgress[];
   onCreated: () => void;
 }
 
-export function TaskCreateForm({ user, mentees, onCreated }: Props) {
+export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
   const { success, error } = useFeedback();
   const isMentor = user.role === 'mentor';
 
-  const [title, setTitle] = useState('');
-  const [shortNote, setShortNote] = useState('');
-  const [taskType, setTaskType] = useState<TaskType>(isMentor ? 'group' : 'personal');
-  const [assignedToId, setAssignedToId] = useState('');
+  const [title, setTitle] = useState(draft?.title ?? '');
+  const [shortNote, setShortNote] = useState(draft?.shortNote ?? '');
+  const [taskType, setTaskType] = useState<TaskType>(draft?.type ?? (isMentor ? 'group' : 'personal'));
+  const [assignedToId, setAssignedToId] = useState(draft?.assignedToId ?? '');
   const [deadline, setDeadline] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -55,6 +65,7 @@ export function TaskCreateForm({ user, mentees, onCreated }: Props) {
       <h2 id="create-title" className="text-lg font-semibold mb-4">
         {isMentor ? 'Yeni tapşırıq' : 'Şəxsi tapşırıq əlavə edin'}
       </h2>
+      {draft && <p className={`${hintClass} -mt-2 mb-4`}>Surət çıxarıldı. Yeni son tarixi seçin.</p>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
