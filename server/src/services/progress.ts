@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import Task, { type TaskStatus } from '../models/Task';
+import Task, { OPEN_STATUSES, type TaskStatus } from '../models/Task';
+import { findApprovedMentees } from '../models/User';
 import TaskProgress, { type ITaskProgress } from '../models/TaskProgress';
 
 type Id = mongoose.Types.ObjectId | string;
@@ -51,4 +52,36 @@ export const serializeProgress = (p: Partial<ITaskProgress> | null | undefined, 
       at: h.at,
     })),
   };
+};
+
+/** Mentorun təsdiqlənmiş mentiləri üzrə irəliləyiş (mentor səhifəsi və koordinator hesabatı üçün) */
+export const menteesProgress = async (mentorId: Id) => {
+  const mentees = await findApprovedMentees(mentorId);
+  const tasks = await Task.find({ mentorId, type: { $in: ['group', 'private'] } }).select('type assignedToId deadline');
+  const progress = await TaskProgress.find({
+    taskId: { $in: tasks.map((t) => t._id) },
+    menteeId: { $in: mentees.map((m) => m._id) },
+  }).select('taskId menteeId status submittedAt');
+  const rowOf = new Map(progress.map((p) => [`${p.taskId}_${p.menteeId}`, p]));
+  const now = Date.now();
+
+  return mentees.map((m) => {
+    const mine = tasks.filter((t) => t.type === 'group' || String(t.assignedToId) === String(m._id));
+    const rows = mine.map((t) => ({ t, p: rowOf.get(`${t._id}_${m._id}`) }));
+    const status = (p: (typeof rows)[number]['p']): TaskStatus => p?.status ?? 'todo';
+
+    const totalTasks = mine.length;
+    const doneTasks = rows.filter((x) => status(x.p) === 'done').length;
+    return {
+      menteeId: m._id.toString(),
+      fullName: m.fullName,
+      email: m.email,
+      doneTasks,
+      totalTasks,
+      awaitingReview: rows.filter((x) => status(x.p) === 'submitted').length,
+      overdueTasks: rows.filter((x) => OPEN_STATUSES.includes(status(x.p)) && x.t.deadline.getTime() < now).length,
+      lateSubmissions: rows.filter((x) => x.p?.submittedAt && x.p.submittedAt.getTime() > x.t.deadline.getTime()).length,
+      completionRate: totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0,
+    };
+  });
 };

@@ -3,8 +3,8 @@ import { Clock, RefreshCw } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useAuth, useCurrentUser } from '../context/AuthContext';
 import { AuthCard } from '../components/AuthCard';
-import { errorBoxClass, inputClass, labelClass, primaryButtonClass, smallSecondaryButtonClass } from '../components/ui';
-import type { User } from '../types';
+import { errorBoxClass, inputClass, labelClass, noticeBoxClass, primaryButtonClass, smallSecondaryButtonClass } from '../components/ui';
+import type { NotificationList, User } from '../types';
 
 const POLL_MS = 30_000;
 
@@ -20,7 +20,23 @@ export function MenteeWaitingPage() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [notice, setNotice] = useState('');
+
   const isPending = user.mentorLinkStatus === 'pending';
+
+  // Mentor sorğunu rədd edib və ya qrupdan çıxarıbsa, səbəbi burada göstər (bu səhifədə zəng yoxdur)
+  useEffect(() => {
+    if (isPending) return;
+    api
+      .get<NotificationList>('/notifications')
+      .then(({ data }) => {
+        const n = data.items.find((i) => !i.read && (i.type === 'join_rejected' || i.type === 'removed_from_group'));
+        if (!n) return;
+        setNotice(n.text);
+        api.post(`/notifications/${n.id}/read`).catch(() => {});
+      })
+      .catch(() => {});
+  }, [isPending]);
 
   useEffect(() => {
     if (!isPending) return;
@@ -88,6 +104,7 @@ export function MenteeWaitingPage() {
         </button>
       )}
 
+      {notice && <div className={noticeBoxClass} role="status">{notice}</div>}
       {error && <div className={errorBoxClass} role="alert">{error}</div>}
 
       <form onSubmit={handleJoin} className="space-y-4">

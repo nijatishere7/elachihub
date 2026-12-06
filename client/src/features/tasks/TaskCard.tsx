@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Clock, Copy, Pencil, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline, isoToLocalInput, localInputToIso } from '../../utils/datetime';
 import { iconButtonClass, inputClass, labelClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
-import type { TaskItem, TaskStatus, User } from '../../types';
+import type { MenteeProgress, TaskItem, TaskStatus, User } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
 import { MenteeProgressPanel } from './MenteeProgressPanel';
 import { ReviewRow } from './ReviewRow';
 import {
   MENTEE_SELECTABLE,
-  OPEN_STATUSES,
   PERSONAL_SELECTABLE,
   STATUS_CLASS,
   canManage,
   effectiveStatus,
+  isTaskOverdue,
   statusLabel,
   type RunAction,
 } from './taskMeta';
@@ -27,20 +27,32 @@ interface Props {
   onChanged: () => Promise<void> | void;
   /** Bildirişdən keçid edildikdə kart vurğulanır */
   highlighted?: boolean;
+  /** Mentor: fərdi tapşırığın mentisini dəyişmək üçün siyahı */
+  mentees?: MenteeProgress[];
+  /** Mentor bir mentinin tapşırıqlarına baxır: yalnız onun sətri göstərilir */
+  onlyMenteeId?: string | null;
+  onDuplicate?: (task: TaskItem) => void;
 }
 
-export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
+/** Bundan çox menti olanda yoxlama gözləməyən sətirlər bağlı qalır */
+const OPEN_ROWS_LIMIT = 3;
+
+export function TaskCard({ task, user, now, onChanged, highlighted, mentees = [], onlyMenteeId, onDuplicate }: Props) {
   const { success, error, confirm } = useFeedback();
   const [editing, setEditing] = useState(false);
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const isPersonal = task.type === 'personal';
   const status = effectiveStatus(task, user);
   const assignees = task.assignees ?? [];
 
-  // Gecikmə: hələ üzərində işlənən (təhvil verilməmiş) icra varsa və deadline keçibsə
-  const stillOpen =
-    user.role === 'mentor' && !isPersonal ? assignees.some((a) => OPEN_STATUSES.includes(a.status)) : OPEN_STATUSES.includes(status);
-  const isOverdue = stillOpen && new Date(task.deadline).getTime() < now;
+  const isOverdue = isTaskOverdue(task, user, now);
+
+  // Mentor sətirləri: bir menti seçilibsə yalnız onun; çox mentidə əvvəlcə yalnız yoxlama gözləyənlər
+  const rows = onlyMenteeId ? assignees.filter((a) => a.mentee._id === onlyMenteeId) : assignees;
+  const collapsible = rows.length > OPEN_ROWS_LIMIT;
+  const shownRows = collapsible && !showAllRows ? rows.filter((a) => a.status === 'submitted') : rows;
+  const hiddenCount = rows.length - shownRows.length;
 
   // Status seçimi: şəxsi tapşırıqda sərbəst; mentor tapşırığında menti yalnız "görüləcək/icradadır" arasında seçir
   const selectable: TaskStatus[] | null = isPersonal
@@ -95,6 +107,7 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
       {editing ? (
         <TaskEditForm
           task={task}
+          mentees={user.role === 'mentor' && task.type === 'private' ? mentees : []}
           onCancel={() => setEditing(false)}
           onSave={(data) =>
             run(() => api.patch(`/tasks/${task._id}`, data), 'Dəyişikliklər yadda saxlandı', 'Redaktə yadda saxlanmadı').then(
@@ -145,6 +158,12 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
 
               {canManage(task, user) && (
                 <>
+                  {onDuplicate && (
+                    <button type="button" onClick={() => onDuplicate(task)} title="Surətini çıxar" aria-label={`"${task.title}" tapşırığının surətini çıxar`}
+                      className={iconButtonClass}>
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  )}
                   <button type="button" onClick={() => setEditing(true)} title="Redaktə et" aria-label={`"${task.title}" tapşırığını redaktə et`}
                     className={iconButtonClass}>
                     <Pencil className="w-4 h-4" />
@@ -168,11 +187,22 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
             <MenteeProgressPanel task={task} progress={task.myProgress} now={now} run={run} />
           )}
 
-          {user.role === 'mentor' && !isPersonal && assignees.length > 0 && (
-            <div className="mt-4 divide-y divide-line border-t border-line">
-              {assignees.map((a) => (
-                <ReviewRow key={a.mentee._id} task={task} assignee={a} run={run} />
-              ))}
+          {user.role === 'mentor' && !isPersonal && rows.length > 0 && (
+            <div className="mt-4 border-t border-line">
+              {shownRows.length > 0 && (
+                <div className="divide-y divide-line">
+                  {shownRows.map((a) => (
+                    <ReviewRow key={a.mentee._id} task={task} assignee={a} run={run} />
+                  ))}
+                </div>
+              )}
+              {collapsible && (hiddenCount > 0 || showAllRows) && (
+                <button type="button" onClick={() => setShowAllRows((v) => !v)} aria-expanded={showAllRows}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded py-1 text-sm font-medium text-muted hover:text-ink">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${showAllRows ? 'rotate-180' : ''}`} aria-hidden />
+                  {showAllRows ? 'Yalnız yoxlama gözləyənlər' : `${shownRows.length > 0 ? 'Digər mentilər' : 'Mentilər'} (${hiddenCount})`}
+                </button>
+              )}
             </div>
           )}
         </>
@@ -196,11 +226,15 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
 
 interface EditProps {
   task: TaskItem;
+  /** Boş deyilsə, fərdi tapşırığın mentisi dəyişdirilə bilər */
+  mentees: MenteeProgress[];
   onCancel: () => void;
-  onSave: (data: { title: string; shortNote: string; deadline: string }) => Promise<void>;
+  onSave: (data: { title: string; shortNote: string; deadline: string; assignedToId?: string }) => Promise<void>;
 }
 
-function TaskEditForm({ task, onCancel, onSave }: EditProps) {
+function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
+  const currentAssignee = typeof task.assignedToId === 'object' && task.assignedToId ? task.assignedToId._id : '';
+  const [assignedToId, setAssignedToId] = useState(currentAssignee);
   const [title, setTitle] = useState(task.title);
   const [note, setNote] = useState(task.shortNote ?? '');
   const [deadline, setDeadline] = useState(isoToLocalInput(task.deadline));
@@ -215,7 +249,12 @@ function TaskEditForm({ task, onCancel, onSave }: EditProps) {
         if (!title.trim() || !deadline) return;
         setSaving(true);
         try {
-          await onSave({ title, shortNote: note, deadline: localInputToIso(deadline) });
+          await onSave({
+            title,
+            shortNote: note,
+            deadline: localInputToIso(deadline),
+            assignedToId: assignedToId !== currentAssignee ? assignedToId : undefined,
+          });
         } catch {
           setSaving(false);
         }
@@ -233,6 +272,18 @@ function TaskEditForm({ task, onCancel, onSave }: EditProps) {
         <label htmlFor={`${id}-deadline`} className={labelClass}>Son tarix</label>
         <input id={`${id}-deadline`} type="datetime-local" required value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
       </div>
+      {mentees.length > 0 && (
+        <div>
+          <label htmlFor={`${id}-mentee`} className={labelClass}>Menti</label>
+          <select id={`${id}-mentee`} value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)}
+            aria-describedby={`${id}-mentee-hint`} className={inputClass}>
+            {mentees.map((m) => (
+              <option key={m.menteeId} value={m.menteeId}>{m.fullName}</option>
+            ))}
+          </select>
+          <p id={`${id}-mentee-hint`} className="mt-1.5 text-sm text-muted">Menti işi təhvil veribsə, dəyişmək olmur.</p>
+        </div>
+      )}
       <div className="flex gap-2">
         <button type="submit" disabled={saving} className={smallPrimaryButtonClass}>
           {saving ? 'Saxlanılır...' : 'Yadda saxla'}

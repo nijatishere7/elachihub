@@ -108,8 +108,19 @@ interface SubmitFormProps {
 function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
   const [note, setNote] = useState(initialValue);
   const [saving, setSaving] = useState(false);
+  // Siyahı telefonda qısa qalsın: forma düyməyə basanda açılır (geri götürülmüş qeyd varsa, açıq qalır)
+  const [open, setOpen] = useState(initialValue.trim() !== '');
   const empty = note.trim() === '';
   const id = `submit-${taskId}`;
+  const label = resubmit ? 'Yenidən təhvil ver' : 'Təhvil ver';
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={smallPrimaryButtonClass}>
+        <Send className="w-3.5 h-3.5" aria-hidden /> {label}
+      </button>
+    );
+  }
 
   return (
     <form
@@ -136,6 +147,7 @@ function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: S
         onChange={(e) => setNote(e.target.value)}
         placeholder="İşin linki (Google Docs, GitHub və s.) və ya qısa izahı"
         aria-describedby={`${id}-hint`}
+        autoFocus={initialValue.trim() === ''}
         className={inputClass}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,10 +156,15 @@ function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: S
             ? 'Son tarix keçib: təhvil gecikmiş kimi qeyd olunacaq.'
             : 'Təhvildən sonra mentor işinizi təsdiqləyəcək və ya düzəliş istəyəcək.'}
         </p>
-        <button type="submit" disabled={saving || empty} className={smallPrimaryButtonClass}>
-          <Send className="w-3.5 h-3.5" aria-hidden />
-          {saving ? 'Göndərilir...' : resubmit ? 'Yenidən təhvil ver' : 'Təhvil ver'}
-        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setOpen(false)} className={smallSecondaryButtonClass}>
+            Ləğv et
+          </button>
+          <button type="submit" disabled={saving || empty} className={smallPrimaryButtonClass}>
+            <Send className="w-3.5 h-3.5" aria-hidden />
+            {saving ? 'Göndərilir...' : label}
+          </button>
+        </div>
       </div>
     </form>
   );

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api, { getErrorMessage } from '../services/api';
 import { useFeedback } from '../context/FeedbackContext';
 import { useLayoutContext } from '../layouts/AppLayout';
 import { MentorPanel } from '../features/mentor/MentorPanel';
 import { hintClass, panelClass } from '../components/ui';
+import { PATHS } from '../routes/paths';
 import type { MenteeProgress } from '../types';
 
 /** Mentorun "Qrupum" səhifəsi: qrup kodu, qoşulma sorğuları, mentilərin irəliləyişi */
@@ -39,7 +41,7 @@ export function GroupPage() {
 
       <section className={`p-5 sm:p-6 ${panelClass}`} aria-busy={loading}>
         <h2 className="text-lg font-semibold">Mentilərin irəliləyişi</h2>
-        <p className={`${hintClass} mt-1 mb-4`}>Qrup və fərdi tapşırıqlar üzrə. Geridə qalanlar yuxarıda göstərilir.</p>
+        <p className={`${hintClass} mt-1 mb-4`}>Qrup və fərdi tapşırıqlar üzrə. Geridə qalanlar yuxarıda göstərilir. Mentinin tapşırıqlarını görmək üçün adına klikləyin.</p>
 
         {loading ? (
           <div className="space-y-2">
@@ -52,7 +54,10 @@ export function GroupPage() {
             {sorted.map((m) => (
               <li key={m.menteeId} className="py-3 grid grid-cols-1 sm:grid-cols-[minmax(0,14rem)_1fr_15rem] items-center gap-x-6 gap-y-1.5">
                 <div className="min-w-0">
-                  <div className="font-medium text-sm truncate">{m.fullName}</div>
+                  <Link to={`${PATHS.home}?menti=${m.menteeId}`}
+                    className="block truncate rounded text-sm font-medium text-primary-ink underline decoration-primary-ink/30 underline-offset-2 hover:decoration-primary-ink">
+                    {m.fullName}
+                  </Link>
                   <div className="text-xs text-muted truncate">{m.email}</div>
                 </div>
                 <div className="flex items-center gap-3">

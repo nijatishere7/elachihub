@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
 import { PATHS } from '../routes/paths';
-import type { TaskType } from '../types';
-import { linkClass, panelClass } from '../components/ui';
+import type { TaskItem, TaskType } from '../types';
+import { linkClass, panelClass, smallSecondaryButtonClass } from '../components/ui';
 import { StatsCards } from '../features/tasks/StatsCards';
 import { TaskCard } from '../features/tasks/TaskCard';
-import { TaskCreateForm } from '../features/tasks/TaskCreateForm';
-import { TYPE_FILTERS } from '../features/tasks/taskMeta';
+import { TaskCreateForm, type TaskDraft } from '../features/tasks/TaskCreateForm';
+import { BUCKET_LABEL, BUCKET_ORDER, TYPE_FILTERS, bucketOf, oldestSubmission } from '../features/tasks/taskMeta';
 import { useNow, useTaskData } from '../features/tasks/useTaskData';
 
 const isTaskType = (v: string | null): v is TaskType => v === 'group' || v === 'private' || v === 'personal';
@@ -22,7 +23,37 @@ export function TasksPage() {
   const [params, setParams] = useSearchParams();
   const rawFilter = params.get('nov');
   const filter: 'all' | TaskType = isTaskType(rawFilter) ? rawFilter : 'all';
-  const visible = filter === 'all' ? tasks : tasks.filter((t) => t.type === filter);
+  // Qrupum səhifəsindən keçid: ?menti=<id> — yalnız həmin mentinin tapşırıqları
+  const menteeId = params.get('menti');
+  const mentee = menteeId ? menteesProgress.find((m) => m.menteeId === menteeId) : undefined;
+  const byMentee = menteeId ? tasks.filter((t) => t.assignees?.some((a) => a.mentee._id === menteeId)) : tasks;
+  const visible = filter === 'all' ? byMentee : byMentee.filter((t) => t.type === filter);
+
+  // Siyahı son tarixə görə sıralanıb gəlir; qruplara bölürük, yoxlama növbəsində ən köhnə təhvil birinci
+  const groups = BUCKET_ORDER[user.role]
+    .map((bucket) => {
+      const items = visible.filter((t) => bucketOf(t, user, now) === bucket);
+      if (bucket === 'review' && user.role === 'mentor') items.sort((a, b) => oldestSubmission(a) - oldestSubmission(b));
+      return { bucket, items };
+    })
+    .filter((g) => g.items.length > 0);
+
+  // Tapşırığı kopyalamaq: forma doldurulur, son tarixi mentor özü seçir
+  const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const duplicate = (task: TaskItem) => {
+    setDraft({
+      key: Date.now(),
+      title: task.title,
+      shortNote: task.shortNote ?? '',
+      type: task.type,
+      assignedToId: typeof task.assignedToId === 'object' && task.assignedToId ? task.assignedToId._id : '',
+    });
+    requestAnimationFrame(() => {
+      const el = document.getElementById('task-title') as HTMLInputElement | null;
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus({ preventScroll: true });
+    });
+  };
 
   // Bildirişdən keçid: ?tapsiriq=<id> — siyahını yenilə, karta sürüşdür və bir neçə saniyə vurğula
   const { error } = useFeedback();
@@ -66,7 +97,22 @@ export function TasksPage() {
   }, [focusId, setParams]);
 
   const countOf = (value: 'all' | TaskType) =>
-    value === 'all' ? tasks.length : tasks.filter((t) => t.type === value).length;
+    value === 'all' ? byMentee.length : byMentee.filter((t) => t.type === value).length;
+
+  const clearMentee = () =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('menti');
+        return next;
+      },
+      { replace: true }
+    );
+
+  const renderCard = (task: TaskItem) => (
+    <TaskCard key={task._id} task={task} user={user} now={now} onChanged={reload} highlighted={task._id === focusId}
+      mentees={menteesProgress} onlyMenteeId={menteeId} onDuplicate={duplicate} />
+  );
 
   return (
     <>
@@ -89,7 +135,17 @@ export function TasksPage() {
                   key={value}
                   type="button"
                   aria-pressed={filter === value}
-                  onClick={() => setParams(value === 'all' ? {} : { nov: value }, { replace: true })}
+                  onClick={() =>
+                    setParams(
+                      (prev) => {
+                        const next = new URLSearchParams(prev);
+                        if (value === 'all') next.delete('nov');
+                        else next.set('nov', value);
+                        return next;
+                      },
+                      { replace: true }
+                    )
+                  }
                   className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                     filter === value ? 'bg-raised text-primary-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-ink'
                   }`}
@@ -99,6 +155,18 @@ export function TasksPage() {
               ))}
             </div>
           </div>
+
+          {menteeId && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm">
+              <span>
+                <span className="text-muted">Menti üzrə: </span>
+                <b className="text-primary-ink">{mentee?.fullName ?? 'Menti tapılmadı'}</b>
+              </span>
+              <button type="button" onClick={clearMentee} className={smallSecondaryButtonClass}>
+                <X className="w-3.5 h-3.5" aria-hidden /> Hamısını göstər
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="space-y-3" aria-busy="true">
@@ -115,16 +183,37 @@ export function TasksPage() {
                 : 'Bu növdə tapşırıq yoxdur.'}
             </div>
           ) : (
-            <div className="space-y-3">
-              {visible.map((task) => (
-                <TaskCard key={task._id} task={task} user={user} now={now} onChanged={reload} highlighted={task._id === focusId} />
-              ))}
+            <div className="space-y-6">
+              {groups.map(({ bucket, items }) =>
+                bucket === 'done' ? (
+                  // Tamamlananlar arxivdədir: bildirişdən keçiddə açıq olur ki, kart görünsün
+                  <details key={bucket} className="group" open={items.some((t) => t._id === focusId)}>
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+                      <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
+                      {BUCKET_LABEL[bucket]} <span className="nums font-normal">({items.length})</span>
+                    </summary>
+                    <div className="mt-3 space-y-3">{items.map(renderCard)}</div>
+                  </details>
+                ) : (
+                  <section key={bucket} aria-labelledby={`bucket-${bucket}`} className="space-y-3">
+                    <h3 id={`bucket-${bucket}`}
+                      className={`scroll-mt-24 text-sm font-semibold ${bucket === 'overdue' ? 'text-danger-ink' : bucket === 'review' ? 'text-accent-ink' : 'text-muted'}`}>
+                      {BUCKET_LABEL[bucket]} <span className="nums font-normal">({items.length})</span>
+                    </h3>
+                    {items.map(renderCard)}
+                  </section>
+                )
+              )}
             </div>
           )}
         </section>
 
         <div className="order-2 lg:order-1 lg:sticky lg:top-20">
-          <TaskCreateForm user={user} mentees={menteesProgress} onCreated={reload} />
+          <TaskCreateForm key={draft?.key} draft={draft} user={user} mentees={menteesProgress}
+            onCreated={() => {
+              setDraft(null);
+              reload();
+            }} />
         </div>
       </div>
     </>

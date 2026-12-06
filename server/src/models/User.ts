@@ -18,6 +18,8 @@ export interface IUser {
   mustChangePassword: boolean;
   // Artırıldıqda köhnə tokenlər etibarsız olur (şifrə dəyişikliyi və s.)
   tokenVersion: number;
+  // Koordinator hesabı bağlayıbsa (təqaüd bitib, mentor ayrılıb): giriş qadağandır, tarixçə qalır
+  deactivatedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +37,7 @@ const UserSchema = new Schema<IUser>(
     inviteCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true },
     mustChangePassword: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
+    deactivatedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

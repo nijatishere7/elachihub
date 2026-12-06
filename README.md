@@ -10,7 +10,7 @@
 | Ünvan | Kim üçün | Məzmun |
 |---|---|---|
 | `/giris`, `/qeydiyyat` | Hamı | Giriş və qeydiyyat |
-| `/` | Hamı | Tapşırıqlar, təhvil/yoxlama, statistika. Filtr URL-də saxlanılır: `/?nov=group`; bildirişdən keçid: `/?tapsiriq=<id>` |
+| `/` | Hamı | Tapşırıqlar vaxta görə qruplanır (Yoxlama gözləyir, Gecikən, Bu gün, Bu həftə, Sonra, Tamamlanıb). Filtr URL-də: `/?nov=group`; bildirişdən keçid: `/?tapsiriq=<id>`; (mentor) bir mentinin tapşırıqları: `/?menti=<id>` |
 | `/qrupum` | Mentor | Qrup kodu, qoşulma sorğuları, mentilərin irəliləyişi |
 | `/profil` | Hamı | Hesab məlumatları, şifrə dəyişmə, (menti) başqa mentora keçid |
 | `/gozleme` | Menti | Mentorun təsdiqini gözləmə (30 saniyədə bir avtomatik yoxlanılır) |
@@ -77,6 +77,7 @@ Yuxarı menyudakı zəngdə görünür (dəqiqədə bir və səhifə dəyişənd
 | İş təsdiqləndi / düzəliş istənildi | Menti |
 | Qoşulma sorğusu / sorğu təsdiqləndi | Mentor / menti |
 | Menti başqa mentora keçdi | Köhnə mentor |
+| Qoşulma sorğusu rədd edildi / qrupdan çıxarıldı | Menti (gözləmə səhifəsində görünür) |
 
 Xatırlatmalar server daxilində 10 dəqiqədən bir yoxlanılır. E-poçt xatırlatmaları hələ yoxdur: bunun üçün e-poçt göndərmə xidməti (məs. Resend, SendGrid və ya Gmail SMTP) hesabı lazımdır.
 
@@ -129,7 +130,11 @@ Bu əmr yaddaşdakı müvəqqəti MongoDB ilə serveri işə salır və 3 mentor
 | `npm run mentor-invite -- --name "Ad Soyad" [--days 7]` | Yeni mentor üçün birdəfəlik dəvət kodu yaradır |
 | `npm run mentor-invite -- --list` | Yaradılmış kodları və statuslarını göstərir |
 | `npm run reset-password -- --email ad@example.com` | Müvəqqəti şifrə verir. İstifadəçi ilk girişdə şifrəsini dəyişməlidir |
+| `npm run mentor-invite -- --revoke MNT-XXXX-XXXX` | İstifadə olunmamış dəvət kodunu dərhal ləğv edir |
 | `npm run transfer-mentees -- --from kohne@x.az --to yeni@x.az` | Mentorun bütün mentilərini başqa mentora köçürür |
+| `npm run transfer-mentees -- --mentee menti@x.az --to yeni@x.az` | Yalnız bir mentini köçürür |
+| `npm run deactivate-user -- --email ad@example.com [--undo]` | Hesabı silmədən bağlayır (giriş qadağan, tarixçə qalır). Mentoru bağlamazdan əvvəl mentiləri köçürün |
+| `npm run report [-- --out hesabat.csv]` | Bütün qruplar üzrə irəliləyiş: ekranda xülasə, istəyə görə CSV (Excel üçün) |
 | `npm run delete-user -- --email ad@example.com --yes` | İstifadəçini və ona aid tapşırıqları silir |
 
 ## Testlər

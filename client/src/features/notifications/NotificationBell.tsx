@@ -19,6 +19,8 @@ const DOT: Record<NotificationType, string> = {
   join_request: 'bg-accent',
   join_approved: 'bg-primary',
   mentee_left: 'bg-line-strong',
+  join_rejected: 'bg-line-strong',
+  removed_from_group: 'bg-line-strong',
 };
 
 /** Bildirişin aparacağı səhifə */

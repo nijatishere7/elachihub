@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { Types } from 'mongoose';
 import Task, { OPEN_STATUSES, TASK_TYPES, type TaskDoc } from '../models/Task';
 import TaskProgress, { HISTORY_LIMIT, type HistoryAction } from '../models/TaskProgress';
 import Notification from '../models/Notification';
 import User, { approvedMentorId, findApprovedMentees, type UserDoc } from '../models/User';
 import { protect, requirePasswordChanged, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, objectId, parse } from '../utils/http';
-import { ensureProgressRows, serializeProgress } from '../services/progress';
+import { ensureProgressRows, menteesProgress, serializeProgress } from '../services/progress';
 import { notify, quote } from '../services/notifications';
 
 const router = Router();
@@ -18,9 +19,9 @@ router.use(protect, requirePasswordChanged);
 // Deadline saat qurşağı ilə göndərilməlidir (məs. 2026-12-05T10:00:00.000Z),
 // əks halda server onu öz saat qurşağına görə oxuyar və vaxt sürüşər.
 const deadlineSchema = z
-  .string({ message: 'Deadline daxil edin' })
+  .string({ message: 'Son tarixi daxil edin' })
   .refine((s) => /(Z|[+-]\d{2}:\d{2})$/i.test(s) && !Number.isNaN(Date.parse(s)), {
-    message: 'Deadline formatı yanlışdır',
+    message: 'Son tarixin formatı yanlışdır',
   })
   .transform((s) => new Date(s));
 
@@ -47,6 +48,7 @@ const updateSchema = z.object({
   title: titleSchema.optional(),
   shortNote: noteSchema.optional(),
   deadline: deadlineSchema.optional(),
+  assignedToId: objectId.optional(),
 });
 
 const statusSchema = z.object({
@@ -124,7 +126,7 @@ router.post('/', async (req: AuthRequest, res) => {
   const data = parse(createSchema, req.body);
 
   if (data.deadline.getTime() < Date.now() - 60_000) {
-    throw new HttpError(400, 'Deadline keçmiş tarix ola bilməz');
+    throw new HttpError(400, 'Son tarix keçmiş tarix ola bilməz');
   }
 
   const base = { title: data.title, shortNote: data.shortNote, creatorId: user._id, deadline: data.deadline };
@@ -238,41 +240,7 @@ router.get('/mentees-progress', async (req: AuthRequest, res) => {
     throw new HttpError(403, 'Bu məlumat yalnız mentorlar üçündür');
   }
 
-  const mentees = await findApprovedMentees(user._id);
-  const menteeIds = mentees.map((m) => m._id);
-  const tasks = await Task.find({ mentorId: user._id, type: { $in: ['group', 'private'] } }).select(
-    'type assignedToId deadline'
-  );
-  const progress = await TaskProgress.find({
-    taskId: { $in: tasks.map((t) => t._id) },
-    menteeId: { $in: menteeIds },
-  }).select('taskId menteeId status');
-  const statusOf = new Map(progress.map((p) => [`${p.taskId}_${p.menteeId}`, p.status]));
-
-  const now = Date.now();
-
-  res.json(
-    mentees.map((m) => {
-      const mine = tasks.filter((t) => t.type === 'group' || sameId(t.assignedToId, m._id));
-      const statuses = mine.map((t) => ({ t, s: statusOf.get(`${t._id}_${m._id}`) ?? 'todo' }));
-
-      const totalTasks = mine.length;
-      const doneTasks = statuses.filter((x) => x.s === 'done').length;
-      const awaitingReview = statuses.filter((x) => x.s === 'submitted').length;
-      const overdueTasks = statuses.filter((x) => OPEN_STATUSES.includes(x.s) && x.t.deadline.getTime() < now).length;
-
-      return {
-        menteeId: m._id.toString(),
-        fullName: m.fullName,
-        email: m.email,
-        doneTasks,
-        totalTasks,
-        awaitingReview,
-        overdueTasks,
-        completionRate: totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0,
-      };
-    })
-  );
+  res.json(await menteesProgress(user._id));
 });
 
 // 4. İş statusu: şəxsi tapşırıqda sərbəst; mentor tapşırığında menti yalnız "görüləcək"/"icradadır" seçir
@@ -330,7 +298,25 @@ router.patch('/:id', async (req: AuthRequest, res) => {
 
   const deadlineChanged = data.deadline !== undefined && data.deadline.getTime() !== task.deadline.getTime();
   if (deadlineChanged && data.deadline!.getTime() < Date.now() - 60_000) {
-    throw new HttpError(400, 'Deadline keçmiş tarix ola bilməz');
+    throw new HttpError(400, 'Son tarix keçmiş tarix ola bilməz');
+  }
+
+  // Fərdi tapşırığı başqa mentiyə vermək: yalnız hələ təhvil verilməyibsə (yoxlama tarixçəsi itməsin)
+  const previousAssignee = task.assignedToId;
+  const assigneeChanged = data.assignedToId !== undefined && !sameId(data.assignedToId, task.assignedToId);
+  if (assigneeChanged) {
+    if (task.type !== 'private') {
+      throw new HttpError(400, 'Mentini yalnız fərdi tapşırıqda dəyişmək olar');
+    }
+    const mentee = await User.exists({ _id: data.assignedToId, role: 'mentee', mentorId: user._id, mentorLinkStatus: 'approved' });
+    if (!mentee) {
+      throw new HttpError(400, 'Seçilən istifadəçi sizin təsdiqlənmiş mentiniz deyil');
+    }
+    const started = await TaskProgress.exists({ taskId: task._id, status: { $in: ['submitted', 'changes_requested', 'done'] } });
+    if (started) {
+      throw new HttpError(409, 'Menti işi artıq təhvil verib. Mentini dəyişmək üçün yeni tapşırıq yaradın');
+    }
+    task.assignedToId = new Types.ObjectId(data.assignedToId);
   }
 
   if (data.title !== undefined) task.title = data.title;
@@ -339,14 +325,21 @@ router.patch('/:id', async (req: AuthRequest, res) => {
   if (deadlineChanged) task.reminderSentAt = null;
   await task.save();
 
-  if (deadlineChanged && task.type !== 'personal') {
+  if (assigneeChanged) {
+    await TaskProgress.deleteMany({ taskId: task._id });
+    await Notification.deleteMany({ taskId: task._id, userId: previousAssignee });
+    await ensureProgressRows(task._id, [task.assignedToId!]);
+    await notify([task.assignedToId!], 'task_assigned', `Sizə fərdi tapşırıq verildi: ${quote(task.title)}`, task._id);
+  }
+
+  if (deadlineChanged && task.type !== 'personal' && !assigneeChanged) {
     // Yeni deadline üçün xatırlatma yenidən göndərilə bilsin və mentilər xəbərdar olsun
     await TaskProgress.updateMany({ taskId: task._id }, { $set: { reminderSentAt: null } });
     const rows = await TaskProgress.find({ taskId: task._id, status: { $ne: 'done' } }).select('menteeId');
     await notify(
       rows.map((r) => r.menteeId),
       'deadline_changed',
-      `${quote(task.title)} tapşırığının deadline-ı dəyişdirildi`,
+      `${quote(task.title)} tapşırığının son tarixi dəyişdirildi`,
       task._id
     );
   }

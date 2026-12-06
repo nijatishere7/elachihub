@@ -104,7 +104,7 @@ router.post('/register', async (req, res) => {
     return;
   }
 
-  const mentor = await User.findOne({ role: 'mentor', inviteCode: code });
+  const mentor = await User.findOne({ role: 'mentor', inviteCode: code, deactivatedAt: null });
   if (!mentor) throw new HttpError(400, INVALID_CODE);
 
   const user = await User.create({
@@ -127,6 +127,9 @@ router.post('/login', async (req, res) => {
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok) {
     throw new HttpError(401, 'E-poçt və ya şifrə yanlışdır');
+  }
+  if (user.deactivatedAt) {
+    throw new HttpError(403, 'Hesabınız bağlanıb. Proqram koordinatoruna müraciət edin');
   }
 
   await authResponse(res, user);
@@ -168,7 +171,7 @@ router.post('/join-mentor', protect, async (req: AuthRequest, res) => {
   }
 
   const { code } = parse(joinMentorSchema, req.body);
-  const mentor = await User.findOne({ role: 'mentor', inviteCode: code });
+  const mentor = await User.findOne({ role: 'mentor', inviteCode: code, deactivatedAt: null });
   if (!mentor) throw new HttpError(400, INVALID_CODE);
 
   if (user.mentorId?.equals(mentor._id) && user.mentorLinkStatus !== 'none') {

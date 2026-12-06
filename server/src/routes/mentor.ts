@@ -64,6 +64,7 @@ router.post('/mentees/:id/reject', async (req: AuthRequest, res) => {
   mentee.mentorId = null;
   mentee.mentorLinkStatus = 'none';
   await mentee.save();
+  await notify([mentee._id], 'join_rejected', `${mentor.fullName} qoşulma sorğunuzu qəbul etmədi. Başqa qrup kodu ilə yenidən müraciət edə bilərsiniz`);
   res.json({ id: mentee._id.toString(), status: mentee.mentorLinkStatus });
 });
 
@@ -71,9 +72,17 @@ router.post('/mentees/:id/reject', async (req: AuthRequest, res) => {
 router.delete('/mentees/:id', async (req: AuthRequest, res) => {
   const mentor = currentUser(req);
   const mentee = await findMyMentee(mentor._id, parse(objectId, req.params.id), ['pending', 'approved']);
+  const wasApproved = mentee.mentorLinkStatus === 'approved';
   mentee.mentorId = null;
   mentee.mentorLinkStatus = 'none';
   await mentee.save();
+  await notify(
+    [mentee._id],
+    wasApproved ? 'removed_from_group' : 'join_rejected',
+    wasApproved
+      ? `${mentor.fullName} sizi qrupdan çıxardı. Yeni qrup kodu ilə başqa mentora qoşula bilərsiniz`
+      : `${mentor.fullName} qoşulma sorğunuzu qəbul etmədi. Başqa qrup kodu ilə yenidən müraciət edə bilərsiniz`
+  );
   res.json({ id: mentee._id.toString(), status: mentee.mentorLinkStatus });
 });
 
