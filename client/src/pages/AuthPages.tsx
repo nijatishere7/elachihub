@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import api, { getErrorMessage } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { AuthCard } from '../components/AuthCard';
-import { errorBoxClass, inputClass, labelClass, primaryButtonClass } from '../components/ui';
+import { errorBoxClass, hintClass, inputClass, labelClass, linkClass, noticeBoxClass, primaryButtonClass } from '../components/ui';
 import { PATHS } from '../routes/paths';
 import type { AuthResponse, Role } from '../types';
 
-const SUBTITLE = 'Mentor-menti tapşırıqları, deadlinelar və irəliləyiş izləmə';
+const SUBTITLE = 'Əlaçı Təqaüd Proqramının mentor–menti platforması';
 
 export function LoginPage() {
   const { signIn, sessionExpired } = useAuth();
@@ -30,13 +30,9 @@ export function LoginPage() {
   };
 
   return (
-    <AuthCard title="Platformaya daxil ol" subtitle={SUBTITLE}>
-      {sessionExpired && !error && (
-        <div className="mb-4 p-3 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 text-sm">
-          Sessiyanın vaxtı bitib, yenidən daxil olun.
-        </div>
-      )}
-      {error && <div className={errorBoxClass}>{error}</div>}
+    <AuthCard title="Daxil olun" subtitle={SUBTITLE}>
+      {sessionExpired && !error && <div className={noticeBoxClass}>Sessiyanın vaxtı bitib, yenidən daxil olun.</div>}
+      {error && <div className={errorBoxClass} role="alert">{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -47,23 +43,25 @@ export function LoginPage() {
         <div>
           <label htmlFor="password" className={labelClass}>Şifrə</label>
           <input id="password" type="password" required autoComplete="current-password" value={password}
-            onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className={inputClass} />
+            onChange={(e) => setPassword(e.target.value)} className={inputClass} />
         </div>
-        <button type="submit" disabled={loading} className={primaryButtonClass}>
+        <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
           {loading ? 'Gözləyin...' : 'Daxil ol'}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-slate-400">
-        Hesabın yoxdur?{' '}
-        <Link to={PATHS.register} className="text-emerald-400 hover:underline">Qeydiyyatdan keç</Link>
+      <p className="mt-6 text-center text-sm text-muted">
+        Hesabınız yoxdur? <Link to={PATHS.register} className={linkClass}>Qeydiyyatdan keçin</Link>
       </p>
-      <p className="mt-2 text-center text-xs text-slate-500">
-        Şifrəni unutmusan? Proqram koordinatoruna müraciət et.
-      </p>
+      <p className="mt-2 text-center text-sm text-muted">Şifrənizi unutmusunuzsa, proqram koordinatoruna müraciət edin.</p>
     </AuthCard>
   );
 }
+
+const ROLES: { value: Role; label: string }[] = [
+  { value: 'mentee', label: 'Menti' },
+  { value: 'mentor', label: 'Mentor' },
+];
 
 export function RegisterPage() {
   const { signIn } = useAuth();
@@ -89,34 +87,26 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthCard title="Hesab yarat" subtitle={SUBTITLE}>
-      {error && <div className={errorBoxClass}>{error}</div>}
+    <AuthCard title="Hesab yaradın" subtitle={SUBTITLE}>
+      {error && <div className={errorBoxClass} role="alert">{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <span className={labelClass}>Rol</span>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Rol">
-            {(['mentee', 'mentor'] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={role === r}
-                onClick={() => setRole(r)}
-                className={`py-2 rounded-lg text-sm border transition ${
-                  role === r
-                    ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-                    : 'bg-slate-800 border-slate-700 text-slate-300 hover:border-slate-600'
-                }`}
-              >
-                {r === 'mentee' ? 'Menti' : 'Mentor'}
-              </button>
+        <fieldset>
+          <legend className={labelClass}>Rolunuz</legend>
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-2 border border-line">
+            {ROLES.map((r) => (
+              <label key={r.value}
+                className="relative flex items-center justify-center py-2 rounded-md text-sm font-medium cursor-pointer text-muted transition-colors has-[:checked]:bg-raised has-[:checked]:text-primary-ink has-[:checked]:shadow-[0_1px_3px_rgb(0_0_0/0.12)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-ink">
+                <input type="radio" name="role" value={r.value} checked={role === r.value}
+                  onChange={() => setRole(r.value)} className="sr-only" />
+                {r.label}
+              </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         <div>
-          <label htmlFor="fullName" className={labelClass}>Ad Soyad</label>
+          <label htmlFor="fullName" className={labelClass}>Ad və soyad</label>
           <input id="fullName" type="text" required minLength={3} maxLength={80} autoComplete="name" value={fullName}
             onChange={(e) => setFullName(e.target.value)} placeholder="Məs: Aysel Məmmədova" className={inputClass} />
         </div>
@@ -128,31 +118,31 @@ export function RegisterPage() {
         <div>
           <label htmlFor="password" className={labelClass}>Şifrə</label>
           <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password}
-            onChange={(e) => setPassword(e.target.value)} placeholder="Ən azı 8 simvol" className={inputClass} />
+            onChange={(e) => setPassword(e.target.value)} aria-describedby="password-hint" className={inputClass} />
+          <p id="password-hint" className={`${hintClass} mt-1.5`}>Ən azı 8 simvol.</p>
         </div>
         <div>
           <label htmlFor="code" className={labelClass}>
             {role === 'mentee' ? 'Mentorun qrup kodu' : 'Mentor dəvət kodu'}
           </label>
           <input id="code" type="text" required maxLength={40} autoComplete="off" spellCheck={false} value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={role === 'mentee' ? 'Məs: ELC-7KQ2-X9PA' : 'Məs: MNT-4HZ8-QW2N'}
-            className={`${inputClass} uppercase tracking-wide`} />
-          <p className="text-xs text-slate-500 mt-1">
+            onChange={(e) => setCode(e.target.value.toUpperCase())} aria-describedby="code-hint"
+            placeholder={role === 'mentee' ? 'ELC-7KQ2-X9PA' : 'MNT-4HZ8-QW2N'}
+            className={`${inputClass} font-mono tracking-wide`} />
+          <p id="code-hint" className={`${hintClass} mt-1.5`}>
             {role === 'mentee'
               ? 'Kodu mentorunuzdan alın. Qeydiyyatdan sonra mentorunuz qoşulmanızı təsdiqləyəcək.'
               : 'Proqram koordinatorunun sizə şəxsən verdiyi birdəfəlik kod.'}
           </p>
         </div>
 
-        <button type="submit" disabled={loading} className={primaryButtonClass}>
+        <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
           {loading ? 'Gözləyin...' : 'Qeydiyyatdan keç'}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-slate-400">
-        Artıq hesabın var?{' '}
-        <Link to={PATHS.login} className="text-emerald-400 hover:underline">Daxil ol</Link>
+      <p className="mt-6 text-center text-sm text-muted">
+        Artıq hesabınız var? <Link to={PATHS.login} className={linkClass}>Daxil olun</Link>
       </p>
     </AuthCard>
   );

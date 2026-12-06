@@ -8,7 +8,8 @@ export type NotificationType =
   | 'task_approved'
   | 'changes_requested'
   | 'join_request'
-  | 'join_approved';
+  | 'join_approved'
+  | 'mentee_left';
 
 export const NOTIFICATION_TYPES: NotificationType[] = [
   'task_assigned',
@@ -19,6 +20,7 @@ export const NOTIFICATION_TYPES: NotificationType[] = [
   'changes_requested',
   'join_request',
   'join_approved',
+  'mentee_left',
 ];
 
 export interface INotification {

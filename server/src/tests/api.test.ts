@@ -13,6 +13,8 @@ import { createApp } from '../app';
 import MentorInvite from '../models/MentorInvite';
 import User from '../models/User';
 import Task from '../models/Task';
+import TaskProgress from '../models/TaskProgress';
+import { runMigrations } from '../config/migrations';
 import { runDeadlineReminders } from '../services/reminders';
 import { generateCode, hashCode } from '../utils/codes';
 
@@ -335,6 +337,16 @@ describe('Təhvil və yoxlama axını', () => {
     assert.equal(r.status, 409);
   });
 
+  test('təhvil verilməmiş işi təsdiqləmək olmur', async () => {
+    const r = await api(
+      'POST',
+      `/tasks/${s.groupTask._id}/review`,
+      { decision: 'approve', menteeId: s.m1.user.id },
+      s.mentorA.token
+    );
+    assert.equal(r.status, 409);
+  });
+
   test('menti təkrar təhvil verib geri götürə bilir', async () => {
     await api('POST', `/tasks/${s.groupTask._id}/submit`, { submissionNote: 'v2' }, s.m1.token);
     const w = await api('PATCH', `/tasks/${s.groupTask._id}/status`, { status: 'in_progress' }, s.m1.token);
@@ -466,6 +478,12 @@ describe('Məlumat yoxlanışı', () => {
     assert.equal(r.status, 400);
   });
 
+  test('redaktədə keçmiş deadline rədd edilir', async () => {
+    const t = await api('POST', '/tasks', { title: 'y', type: 'personal', deadline: inHours(5) }, s.m1.token);
+    const r = await api('PATCH', `/tasks/${t.body._id}`, { deadline: inHours(-5) }, s.m1.token);
+    assert.equal(r.status, 400);
+  });
+
   test('obyekt kimi göndərilən e-poçt (NoSQL injection cəhdi) 400 qaytarır', async () => {
     const r = await api('POST', '/auth/login', { email: { $ne: null }, password: 'x' });
     assert.equal(r.status, 400);
@@ -511,6 +529,19 @@ describe('Kod yeniləmə və mentini çıxarma', () => {
     const r = await api('POST', '/auth/join-mentor', { code: s.newInviteA }, s.m1.token);
     assert.equal(r.status, 200);
     assert.equal(r.body.mentorLinkStatus, 'pending');
+  });
+
+  test('menti başqa mentora keçəndə köhnə mentor bildiriş alır', async () => {
+    const r = await api('POST', '/auth/join-mentor', { code: s.mentorB.user.inviteCode }, s.m1.token);
+    assert.equal(r.status, 200);
+    const n = await api('GET', '/notifications', undefined, s.mentorA.token);
+    assert.ok(n.body.items.some((i: { type: string }) => i.type === 'mentee_left'));
+  });
+
+  test('miqrasiya itmiş icra sənədlərini bərpa edir', async () => {
+    await TaskProgress.deleteOne({ taskId: s.groupTask._id, menteeId: s.m3.user.id });
+    await runMigrations();
+    assert.ok(await TaskProgress.exists({ taskId: s.groupTask._id, menteeId: s.m3.user.id }));
   });
 });
 

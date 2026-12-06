@@ -1,1 +1,104 @@
 @import "tailwindcss";
+
+/* Əlaçı portal rəngləri: açıq zəmin, tünd meşə yaşılı əsas, narıncı-kəhrəba vurğu. Tünd tema OS ayarına uyğun. */
+:root {
+  color-scheme: light;
+  --c-ground: #f4f7f4;
+  --c-surface: #ffffff;
+  --c-surface-2: #edf2ee;
+  --c-raised: #ffffff;
+  --c-line: #d5ded8;
+  --c-line-strong: #b3c1b8;
+  --c-ink: #15241d;
+  --c-muted: #4f6158;
+  --c-primary: #1e4d38;
+  --c-primary-hover: #163c2b;
+  --c-primary-ink: #1e4d38;
+  --c-primary-soft: #e2eee6;
+  --c-on-primary: #ffffff;
+  --c-on-accent: #2a1705;
+  --c-accent: #d9821e;
+  --c-accent-ink: #8a4b06;
+  --c-accent-soft: #fcefd9;
+  --c-danger: #b42318;
+  --c-danger-ink: #9a1c12;
+  --c-danger-soft: #fdecea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --c-ground: #0e1512;
+    --c-surface: #151f1a;
+    --c-surface-2: #1c2822;
+    --c-raised: #2a3a32;
+    --c-line: #2a3832;
+    --c-line-strong: #3d4f46;
+    --c-ink: #e6eee9;
+    --c-muted: #a2b3aa;
+    --c-primary: #2e7d57;
+    --c-primary-hover: #36906a;
+    --c-primary-ink: #86d3aa;
+    --c-primary-soft: #1c3428;
+    --c-on-primary: #ffffff;
+    --c-on-accent: #2a1705;
+    --c-accent: #e99a45;
+    --c-accent-ink: #f2b670;
+    --c-accent-soft: #382915;
+    --c-danger: #c0392b;
+    --c-danger-ink: #f2918a;
+    --c-danger-soft: #3a1d1a;
+  }
+}
+
+@theme inline {
+  --color-ground: var(--c-ground);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-ink: var(--c-primary-ink);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-on-primary: var(--c-on-primary);
+  --color-on-accent: var(--c-on-accent);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-ink: var(--c-danger-ink);
+  --color-danger-soft: var(--c-danger-soft);
+}
+
+@layer base {
+  html {
+    background: var(--c-ground);
+    color: var(--c-ink);
+    font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--c-primary);
+    caret-color: var(--c-primary-ink);
+    scrollbar-color: var(--c-line-strong) transparent;
+  }
+  ::selection {
+    background: var(--c-accent-soft);
+    color: var(--c-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-primary-ink);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  time,
+  .nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

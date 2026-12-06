@@ -100,7 +100,8 @@ export type NotificationType =
   | 'task_approved'
   | 'changes_requested'
   | 'join_request'
-  | 'join_approved';
+  | 'join_approved'
+  | 'mentee_left';
 
 export interface AppNotification {
   id: string;

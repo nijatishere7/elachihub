@@ -4,8 +4,8 @@ import type { Role, User } from '../types';
 import { PATHS } from './paths';
 
 const FullScreenLoader = () => (
-  <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center text-sm">
-    ƏlaçıHub yüklənir...
+  <div className="min-h-screen bg-ground text-muted flex items-center justify-center text-sm" role="status">
+    Yüklənir...
   </div>
 );
 

@@ -3,7 +3,7 @@ import { Clock, RefreshCw } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useAuth, useCurrentUser } from '../context/AuthContext';
 import { AuthCard } from '../components/AuthCard';
-import { errorBoxClass, inputClass, labelClass, primaryButtonClass } from '../components/ui';
+import { errorBoxClass, inputClass, labelClass, primaryButtonClass, smallSecondaryButtonClass } from '../components/ui';
 import type { User } from '../types';
 
 const POLL_MS = 30_000;
@@ -64,7 +64,7 @@ export function MenteeWaitingPage() {
       title={
         isPending ? (
           <span className="inline-flex items-center gap-2">
-            <Clock className="w-6 h-6 text-amber-400" /> Təsdiq gözlənilir
+            <Clock className="w-6 h-6 text-accent" aria-hidden /> Təsdiq gözlənilir
           </span>
         ) : (
           'Mentorunuza qoşulun'
@@ -73,8 +73,8 @@ export function MenteeWaitingPage() {
       subtitle={
         isPending ? (
           <>
-            Salam, {user.fullName}! Qoşulma sorğunuz mentorunuz
-            {user.mentorName ? <b className="text-slate-200"> {user.mentorName}</b> : ''} tərəfindən
+            {user.fullName}, qoşulma sorğunuz mentorunuz
+            {user.mentorName ? <b className="text-ink"> {user.mentorName}</b> : ''} tərəfindən
             təsdiqləndikdən sonra tapşırıqlarınızı görəcəksiniz.
           </>
         ) : (
@@ -83,34 +83,29 @@ export function MenteeWaitingPage() {
       }
     >
       {isPending && (
-        <button
-          type="button"
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="-mt-2 mb-5 inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Statusu yoxla
+        <button type="button" onClick={handleRefresh} disabled={refreshing} className={`-mt-2 mb-6 ${smallSecondaryButtonClass}`}>
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden /> Statusu yoxla
         </button>
       )}
 
-      {error && <div className={errorBoxClass}>{error}</div>}
+      {error && <div className={errorBoxClass} role="alert">{error}</div>}
 
-      <form onSubmit={handleJoin} className="space-y-3">
+      <form onSubmit={handleJoin} className="space-y-4">
         <div>
           <label htmlFor="code" className={labelClass}>
             {isPending ? 'Kodu səhv daxil etmisinizsə, düzgün kodu yazın' : 'Mentorun qrup kodu'}
           </label>
           <input id="code" type="text" required maxLength={40} autoComplete="off" spellCheck={false} value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Məs: ELC-7KQ2-X9PA"
-            className={`${inputClass} uppercase tracking-wide`} />
+            onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ELC-7KQ2-X9PA"
+            className={`${inputClass} font-mono tracking-wide`} />
         </div>
-        <button type="submit" disabled={loading} className={primaryButtonClass}>
+        <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
           {loading ? 'Gözləyin...' : 'Qoşulma sorğusu göndər'}
         </button>
       </form>
 
       <button type="button" onClick={signOut}
-        className="mt-5 w-full text-center text-xs text-slate-400 hover:text-rose-300 transition">
+        className="mt-5 w-full rounded py-1 text-center text-sm text-muted hover:text-danger-ink transition-colors">
         Çıxış
       </button>
     </AuthCard>

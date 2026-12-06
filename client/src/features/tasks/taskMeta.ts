@@ -8,12 +8,13 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   done: 'Tamamlandı',
 };
 
+// Yaşıl = irəliləyir/təsdiqlənib, kəhrəba = diqqət tələb edir (yoxlamada, düzəliş). Pas-qırmızı yalnız gecikmə/silmə üçündür
 export const STATUS_CLASS: Record<TaskStatus, string> = {
-  todo: 'bg-slate-800 border-slate-700 text-slate-300',
-  in_progress: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
-  submitted: 'bg-violet-500/15 border-violet-500/40 text-violet-300',
-  changes_requested: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
-  done: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+  todo: 'bg-surface-2 border-line-strong text-muted',
+  in_progress: 'bg-surface border-primary-ink/40 text-primary-ink',
+  submitted: 'bg-accent-soft border-accent/50 text-accent-ink',
+  changes_requested: 'bg-surface border-accent/70 text-accent-ink',
+  done: 'bg-primary-soft border-primary-ink/30 text-primary-ink',
 };
 
 /** Mentor tapşırığında "tamamlandı" mentor təsdiqi deməkdir */

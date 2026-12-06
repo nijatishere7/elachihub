@@ -56,7 +56,7 @@ export function ChangePasswordForm({ currentLabel = 'Hazırkı şifrə', onDone 
         <input id="confirm-pass" type="password" required minLength={8} autoComplete="new-password" value={confirm}
           onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
       </div>
-      <button type="submit" disabled={loading} className={primaryButtonClass}>
+      <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
         {loading ? 'Gözləyin...' : 'Şifrəni dəyiş'}
       </button>
     </form>

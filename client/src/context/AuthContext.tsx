@@ -26,7 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .get<User>('/auth/me')
       .then(({ data }) => setUserState(data))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      // 401-də token api.ts interceptor-u tərəfindən silinir; şəbəkə xətasında saxlanılır ki, yeniləmə kifayət etsin
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 

@@ -5,6 +5,8 @@ import api from '../services/api';
 import { useAuth, useCurrentUser } from '../context/AuthContext';
 import { PATHS } from '../routes/paths';
 import { NotificationBell } from '../features/notifications/NotificationBell';
+import { Wordmark } from '../components/Wordmark';
+import { iconButtonClass } from '../components/ui';
 import type { MentorMentees } from '../types';
 
 interface LayoutContext {
@@ -16,8 +18,8 @@ interface LayoutContext {
 export const useLayoutContext = () => useOutletContext<LayoutContext>();
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition ${
-    isActive ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+  `inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+    isActive ? 'bg-primary-soft text-primary-ink' : 'text-muted hover:text-ink hover:bg-surface-2'
   }`;
 
 export function AppLayout() {
@@ -48,50 +50,43 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <NavLink to={PATHS.home} className="text-emerald-400 font-bold text-lg">
-              ƏlaçıHub
+    <div className="min-h-screen bg-ground text-ink">
+      <header className="bg-surface border-b border-line sticky top-0 z-10">
+        {/* Telefonda: 1-ci sətir nişan + zəng, 2-ci sətir menyu; geniş ekranda hamısı bir sətirdə */}
+        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <NavLink to={PATHS.home} aria-label="ƏlaçıHub, əsas səhifə" className="rounded order-1">
+              <Wordmark />
             </NavLink>
-            <nav className="flex items-center gap-1" aria-label="Əsas menyu">
+            <nav className="order-3 basis-full sm:order-2 sm:basis-auto flex items-center gap-1 -mx-1 sm:mx-0" aria-label="Əsas menyu">
               <NavLink to={PATHS.home} end className={navClass}>
-                <ClipboardList className="w-4 h-4" /> Tapşırıqlar
+                <ClipboardList className="w-4 h-4" aria-hidden /> Tapşırıqlar
               </NavLink>
               {user.role === 'mentor' && (
                 <NavLink to={PATHS.group} className={navClass}>
-                  <Users className="w-4 h-4" /> Qrupum
+                  <Users className="w-4 h-4" aria-hidden /> Qrupum
                   {pendingCount > 0 && (
-                    <span
-                      className="ml-0.5 min-w-5 h-5 px-1 rounded-full bg-amber-500 text-slate-950 text-xs font-bold inline-flex items-center justify-center"
-                      title={`${pendingCount} menti təsdiq gözləyir`}
-                    >
+                    <span className="nums ml-0.5 min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-accent text-xs font-bold inline-flex items-center justify-center">
                       {pendingCount}
+                      <span className="sr-only"> menti təsdiq gözləyir</span>
                     </span>
                   )}
                 </NavLink>
               )}
               <NavLink to={PATHS.profile} className={navClass}>
-                <UserCircle className="w-4 h-4" /> Profil
+                <UserCircle className="w-4 h-4" aria-hidden /> Profil
               </NavLink>
             </nav>
-          </div>
 
-          <div className="flex items-center gap-3">
+          <div className="order-2 sm:order-3 ml-auto flex items-center gap-2">
             <NotificationBell />
-            <div className="hidden sm:block text-right leading-tight">
-              <div className="text-sm text-slate-200">{user.fullName}</div>
-              <div className="text-xs text-slate-500">
+            <div className="hidden sm:block text-right leading-tight px-1">
+              <div className="text-sm font-medium">{user.fullName}</div>
+              <div className="text-xs text-muted">
                 {user.role === 'mentor' ? 'Mentor' : user.mentorName ? `Mentor: ${user.mentorName}` : 'Menti'}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 transition"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Çıxış
+            <button type="button" onClick={handleLogout} aria-label="Çıxış" title="Çıxış" className={iconButtonClass}>
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>

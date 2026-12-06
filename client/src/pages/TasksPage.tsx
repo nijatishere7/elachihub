@@ -4,6 +4,7 @@ import { useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
 import { PATHS } from '../routes/paths';
 import type { TaskType } from '../types';
+import { linkClass, panelClass } from '../components/ui';
 import { StatsCards } from '../features/tasks/StatsCards';
 import { TaskCard } from '../features/tasks/TaskCard';
 import { TaskCreateForm } from '../features/tasks/TaskCreateForm';
@@ -69,47 +70,49 @@ export function TasksPage() {
 
   return (
     <>
+      <h1 className="sr-only">Tapşırıqlar</h1>
       <StatsCards tasks={tasks} user={user} now={now} />
 
       {user.role === 'mentor' && !loading && menteesProgress.length === 0 && (
-        <div className="p-3 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sm text-sky-200">
-          Hələ təsdiqlənmiş mentiniz yoxdur. Qrup kodunuzu{' '}
-          <Link to={PATHS.group} className="underline hover:text-sky-100">Qrupum</Link> səhifəsində tapa bilərsiniz.
-        </div>
+        <p className="p-3 rounded-lg border border-accent/40 bg-accent-soft text-sm text-accent-ink">
+          Hələ təsdiqlənmiş mentiniz yoxdur. Qrup kodunuzu <Link to={PATHS.group} className={linkClass}>Qrupum</Link> səhifəsində tapa bilərsiniz.
+        </p>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <TaskCreateForm user={user} mentees={menteesProgress} onCreated={reload} />
-
-        <section className="lg:col-span-2 space-y-4" aria-label="Tapşırıqlar">
-          <div className="flex flex-wrap items-center gap-2" role="tablist">
-            {TYPE_FILTERS.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={filter === value}
-                onClick={() => setParams(value === 'all' ? {} : { nov: value }, { replace: true })}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  filter === value
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                {label} <span className="opacity-60">({countOf(value)})</span>
-              </button>
-            ))}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <section className="order-1 lg:order-2 lg:col-span-2 space-y-4" aria-labelledby="task-list-title">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="task-list-title" className="text-lg font-semibold">Tapşırıqlar</h2>
+            <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-surface-2 border border-line" role="group" aria-label="Növə görə süzgəc">
+              {TYPE_FILTERS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={filter === value}
+                  onClick={() => setParams(value === 'all' ? {} : { nov: value }, { replace: true })}
+                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    filter === value ? 'bg-raised text-primary-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {label} <span className="nums opacity-70">{countOf(value)}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {loading ? (
             <div className="space-y-3" aria-busy="true">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-28 bg-slate-900 border border-slate-800 rounded-xl animate-pulse" />
+                <div key={i} className={`h-28 animate-pulse ${panelClass}`} />
               ))}
             </div>
           ) : visible.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">
-              {filter === 'all' ? 'Hələ tapşırıq yoxdur. İlk tapşırığı soldakı formadan yaradın.' : 'Bu kateqoriyada tapşırıq yoxdur.'}
+            <div className={`p-8 text-center text-sm text-muted ${panelClass}`}>
+              {filter === 'all'
+                ? user.role === 'mentor'
+                  ? 'Hələ tapşırıq yoxdur. İlk tapşırığı "Yeni tapşırıq" formundan yaradın.'
+                  : 'Hələ tapşırıq yoxdur. Mentorunuz tapşırıq verdikdə burada görünəcək.'
+                : 'Bu növdə tapşırıq yoxdur.'}
             </div>
           ) : (
             <div className="space-y-3">
@@ -119,6 +122,10 @@ export function TasksPage() {
             </div>
           )}
         </section>
+
+        <div className="order-2 lg:order-1 lg:sticky lg:top-20">
+          <TaskCreateForm user={user} mentees={menteesProgress} onCreated={reload} />
+        </div>
       </div>
     </>
   );

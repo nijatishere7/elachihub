@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import User from '../models/User';
 
 // Qarışdırıla bilən simvollar (0/O, 1/I) çıxarılıb
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -12,6 +13,15 @@ const randomBlock = (length: number): string => {
 /** Məs: ELC-7KQ2-X9PA — kriptoqrafik təsadüfi, 32^8 ≈ 1 trilyon variant */
 export const generateCode = (prefix: string): string =>
   `${prefix}-${randomBlock(4)}-${randomBlock(4)}`;
+
+/** Mentor üçün unikal qrup kodu yaradır */
+export const generateUniqueInviteCode = async (): Promise<string> => {
+  for (let i = 0; i < 10; i++) {
+    const code = generateCode('ELC');
+    if (!(await User.exists({ inviteCode: code }))) return code;
+  }
+  throw new Error('Unikal qrup kodu yaradıla bilmədi');
+};
 
 export const normalizeCode = (code: string): string => code.trim().toUpperCase().replace(/\s+/g, '');
 

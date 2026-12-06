@@ -5,7 +5,7 @@ import User, { type UserDoc } from '../models/User';
 import MentorInvite from '../models/MentorInvite';
 import { protect, signToken, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, parse } from '../utils/http';
-import { generateCode, hashCode, normalizeCode } from '../utils/codes';
+import { generateUniqueInviteCode, hashCode, normalizeCode } from '../utils/codes';
 import { publicUser } from '../utils/serializers';
 import { notify } from '../services/notifications';
 
@@ -61,15 +61,6 @@ const changePasswordSchema = z.object({
 const joinMentorSchema = z.object({ code: codeSchema });
 
 const INVALID_CODE = 'Kod yanlışdır və ya vaxtı bitib';
-
-/** Mentor üçün unikal qrup kodu yaradır */
-export const generateUniqueInviteCode = async (): Promise<string> => {
-  for (let i = 0; i < 10; i++) {
-    const code = generateCode('ELC');
-    if (!(await User.exists({ inviteCode: code }))) return code;
-  }
-  throw new Error('Unikal qrup kodu yaradıla bilmədi');
-};
 
 const authResponse = async (res: Response, user: UserDoc, status = 200) => {
   res.status(status).json({ token: signToken(user), user: await publicUser(user) });
@@ -184,10 +175,14 @@ router.post('/join-mentor', protect, async (req: AuthRequest, res) => {
     throw new HttpError(400, 'Artıq bu mentora qoşulmusunuz və ya sorğunuz gözləmədədir');
   }
 
+  const oldMentorId = user.mentorLinkStatus !== 'none' ? user.mentorId : null;
   user.mentorId = mentor._id;
   user.mentorLinkStatus = 'pending';
   await user.save();
   await notify([mentor._id], 'join_request', `${user.fullName} qrupunuza qoşulmaq istəyir`);
+  if (oldMentorId && !oldMentorId.equals(mentor._id)) {
+    await notify([oldMentorId], 'mentee_left', `${user.fullName} başqa mentora keçdi və qrupunuzdan çıxdı`);
+  }
 
   res.json(await publicUser(user));
 });

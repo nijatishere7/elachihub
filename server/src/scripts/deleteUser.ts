@@ -1,6 +1,7 @@
 import User from '../models/User';
 import Task from '../models/Task';
 import TaskProgress from '../models/TaskProgress';
+import Notification from '../models/Notification';
 import { requireArg, runCli } from './_cli';
 
 const USAGE = 'npm run delete-user -- --email ad@example.com [--yes]';
@@ -38,6 +39,7 @@ runCli(USAGE, { email: { type: 'string' }, yes: { type: 'boolean' } }, async (va
   }
 
   await TaskProgress.deleteMany({ $or: [{ taskId: { $in: taskIds } }, { menteeId: user._id }] });
+  await Notification.deleteMany({ $or: [{ userId: user._id }, { taskId: { $in: taskIds } }] });
   await Task.deleteMany({ _id: { $in: taskIds } });
   await user.deleteOne();
 

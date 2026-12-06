@@ -2,7 +2,7 @@ import { Router } from 'express';
 import User from '../models/User';
 import { protect, requirePasswordChanged, requireRole, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, objectId, parse } from '../utils/http';
-import { generateUniqueInviteCode } from './auth';
+import { generateUniqueInviteCode } from '../utils/codes';
 import { ensureProgressForNewMentee } from '../services/progress';
 import { notify } from '../services/notifications';
 

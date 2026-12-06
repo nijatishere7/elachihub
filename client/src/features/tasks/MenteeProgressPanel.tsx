@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Send, Undo2 } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Send, Undo2 } from 'lucide-react';
 import api from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
+import { inputClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
 import type { Progress, TaskItem } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
 import { ProgressHistory } from './ProgressHistory';
@@ -13,6 +14,8 @@ interface Props {
   now: number;
   run: RunAction;
 }
+
+const box = 'text-sm rounded-lg border px-3.5 py-3 space-y-1.5';
 
 /** Menti görünüşü: mentor tapşırığının təhvili, mentorun rəyi və tarixçə */
 export function MenteeProgressPanel({ task, progress, now, run }: Props) {
@@ -27,14 +30,14 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
     );
 
   return (
-    <div className="mt-3 pt-2.5 border-t border-slate-800/70 space-y-2.5">
+    <div className="mt-4 space-y-3">
       {progress.status === 'done' && (
-        <div className="text-xs bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3 py-2 space-y-1">
-          <p className="inline-flex items-center gap-1 font-medium text-emerald-300">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Mentor işini təsdiqlədi
+        <div className={`${box} bg-primary-soft border-primary-ink/25`}>
+          <p className="inline-flex items-center gap-1.5 font-medium text-primary-ink">
+            <CheckCircle2 className="w-4 h-4" aria-hidden /> Mentor işinizi təsdiqlədi
           </p>
           {progress.mentorFeedback && (
-            <p className="text-emerald-100/90 whitespace-pre-wrap break-words">
+            <p className="whitespace-pre-wrap break-words">
               <LinkifiedText text={progress.mentorFeedback} />
             </p>
           )}
@@ -42,33 +45,29 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
       )}
 
       {progress.status === 'submitted' && (
-        <div className="text-xs bg-violet-500/10 border border-violet-500/25 rounded-lg px-3 py-2 space-y-1.5">
+        <div className={`${box} bg-accent-soft border-accent/40`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-violet-200">
-              Təhvil verildi{progress.submittedAt && ` · ${formatDeadline(progress.submittedAt)}`}
+            <span className="font-medium text-accent-ink">
+              Yoxlamadadır{progress.submittedAt && <> · <time dateTime={progress.submittedAt}>{formatDeadline(progress.submittedAt)}</time></>}
               {progress.isLate && <LateBadge />}
             </span>
-            <button
-              type="button"
-              onClick={withdraw}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition"
-            >
-              <Undo2 className="w-3 h-3" /> Geri götür
+            <button type="button" onClick={withdraw} className={smallSecondaryButtonClass}>
+              <Undo2 className="w-3.5 h-3.5" aria-hidden /> Geri götür
             </button>
           </div>
-          <p className="text-slate-300 whitespace-pre-wrap break-words">
+          <p className="whitespace-pre-wrap break-words">
             <LinkifiedText text={progress.submissionNote} />
           </p>
-          <p className="text-slate-500">Mentor yoxlayana qədər geri götürüb düzəliş edə bilərsən.</p>
+          <p className="text-muted">Mentor yoxlayana qədər təhvili geri götürüb düzəldə bilərsiniz.</p>
         </div>
       )}
 
       {progress.status === 'changes_requested' && (
-        <div className="text-xs bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 space-y-1">
-          <p className="inline-flex items-center gap-1 font-medium text-amber-300">
-            <AlertTriangle className="w-3.5 h-3.5" /> Mentor düzəliş istəyir
+        <div className={`${box} bg-accent-soft border-accent/40`}>
+          <p className="inline-flex items-center gap-1.5 font-medium text-accent-ink">
+            <RotateCcw className="w-4 h-4" aria-hidden /> Mentor düzəliş istəyir
           </p>
-          <p className="text-amber-100/90 whitespace-pre-wrap break-words">
+          <p className="whitespace-pre-wrap break-words">
             <LinkifiedText text={progress.mentorFeedback} />
           </p>
         </div>
@@ -77,6 +76,7 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
       {(progress.status === 'todo' || progress.status === 'in_progress' || progress.status === 'changes_requested') && (
         <SubmitForm
           key={progress.status}
+          taskId={task._id}
           initialValue={progress.submissionNote}
           resubmit={progress.status === 'changes_requested'}
           lateWarning={deadlinePassed}
@@ -91,27 +91,29 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
 
 export function LateBadge() {
   return (
-    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] font-medium text-rose-300">
+    <span className="ml-2 px-1.5 py-0.5 rounded border border-danger/30 bg-danger-soft text-xs font-medium text-danger-ink">
       gecikmə ilə
     </span>
   );
 }
 
 interface SubmitFormProps {
+  taskId: string;
   initialValue: string;
   resubmit: boolean;
   lateWarning: boolean;
   onSubmit: (note: string) => Promise<void>;
 }
 
-function SubmitForm({ initialValue, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
+function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
   const [note, setNote] = useState(initialValue);
   const [saving, setSaving] = useState(false);
   const empty = note.trim() === '';
+  const id = `submit-${taskId}`;
 
   return (
     <form
-      className="space-y-1.5"
+      className="space-y-2"
       onSubmit={async (e) => {
         e.preventDefault();
         if (empty) return;
@@ -125,29 +127,25 @@ function SubmitForm({ initialValue, resubmit, lateWarning, onSubmit }: SubmitFor
         }
       }}
     >
+      <label htmlFor={id} className="block text-sm font-medium">Təhvil qeydi</label>
       <textarea
+        id={id}
         rows={2}
         maxLength={2000}
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Gördüyün işin linki (Google Docs, GitHub və s.) və ya qısa izahı..."
-        aria-label="Təhvil qeydi"
-        className="w-full px-2.5 py-1.5 rounded-lg bg-slate-800/90 border border-slate-700 text-xs focus:outline-none focus:border-emerald-500"
+        placeholder="İşin linki (Google Docs, GitHub və s.) və ya qısa izahı"
+        aria-describedby={`${id}-hint`}
+        className={inputClass}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] text-slate-500">
-          {lateWarning ? (
-            <span className="text-rose-300">Deadline keçib — təhvil gecikmiş kimi qeyd olunacaq.</span>
-          ) : (
-            'Təhvildən sonra mentor işini təsdiqləyəcək və ya düzəliş istəyəcək.'
-          )}
-        </span>
-        <button
-          type="submit"
-          disabled={saving || empty}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition disabled:opacity-40"
-        >
-          <Send className="w-3 h-3" />
+        <p id={`${id}-hint`} className={`text-sm ${lateWarning ? 'text-danger-ink' : 'text-muted'}`}>
+          {lateWarning
+            ? 'Son tarix keçib: təhvil gecikmiş kimi qeyd olunacaq.'
+            : 'Təhvildən sonra mentor işinizi təsdiqləyəcək və ya düzəliş istəyəcək.'}
+        </p>
+        <button type="submit" disabled={saving || empty} className={smallPrimaryButtonClass}>
+          <Send className="w-3.5 h-3.5" aria-hidden />
           {saving ? 'Göndərilir...' : resubmit ? 'Yenidən təhvil ver' : 'Təhvil ver'}
         </button>
       </div>

@@ -6,10 +6,10 @@ import { HISTORY_LABEL } from './taskMeta';
 import { LinkifiedText } from './LinkifiedText';
 
 const DOT: Record<HistoryEntry['action'], string> = {
-  submitted: 'bg-violet-400',
-  withdrawn: 'bg-slate-500',
-  approved: 'bg-emerald-400',
-  changes_requested: 'bg-amber-400',
+  submitted: 'bg-accent',
+  withdrawn: 'bg-line-strong',
+  approved: 'bg-primary',
+  changes_requested: 'bg-danger',
 };
 
 /** Təhvil və yoxlama tarixçəsi (açılıb-bağlanan) */
@@ -23,21 +23,21 @@ export function ProgressHistory({ history }: { history: HistoryEntry[] }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-slate-200 transition"
+        className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors"
       >
-        <History className="w-3 h-3" />
-        Tarixçə ({history.length})
-        <ChevronDown className={`w-3 h-3 transition ${open ? 'rotate-180' : ''}`} />
+        <History className="w-4 h-4" aria-hidden />
+        Tarixçə <span className="nums">({history.length})</span>
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (
-        <ol className="mt-2 space-y-1.5 border-l border-slate-700 ml-1.5 pl-3">
+        <ol className="mt-2 space-y-2 border-l border-line ml-2 pl-4">
           {[...history].reverse().map((h, i) => (
-            <li key={`${h.at}-${i}`} className="relative text-xs">
-              <span className={`absolute -left-[17px] top-1.5 w-2 h-2 rounded-full ${DOT[h.action]}`} />
-              <span className="text-slate-200">{HISTORY_LABEL[h.action]}</span>
-              <span className="text-slate-500"> · {formatDeadline(h.at)}</span>
+            <li key={`${h.at}-${i}`} className="relative text-sm">
+              <span className={`absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface ${DOT[h.action]}`} aria-hidden />
+              <span className="font-medium">{HISTORY_LABEL[h.action]}</span>
+              <span className="text-muted"> · <time dateTime={h.at}>{formatDeadline(h.at)}</time></span>
               {h.note && (
-                <p className="text-slate-400 whitespace-pre-wrap break-words">
+                <p className="text-muted whitespace-pre-wrap break-words">
                   <LinkifiedText text={h.note} />
                 </p>
               )}

@@ -9,6 +9,7 @@ import taskRoutes from './routes/tasks';
 import notificationRoutes from './routes/notifications';
 import { errorHandler, notFoundHandler } from './utils/http';
 
+// shortcut: sayğaclar proses yaddaşındadır, hər server nüsxəsinin öz limiti olur; bir neçə nüsxədə Redis/Mongo store-a keçin
 const limiter = (limit: number, message: string) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
