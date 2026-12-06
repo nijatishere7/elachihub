@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { panelClass, primaryButtonClass } from './ui';
 
 interface State {
   hasError: boolean;
@@ -19,18 +20,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
+      <div className="min-h-screen bg-ground text-ink flex items-center justify-center p-4">
+        <div className={`max-w-md text-center p-8 ${panelClass}`}>
           <h1 className="text-lg font-semibold">Gözlənilməz xəta baş verdi</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-muted">
             Səhifəni yeniləyin. Problem təkrarlanarsa, proqram koordinatoruna bildirin.
           </p>
-          <button
-            type="button"
-            onClick={() => window.location.assign('/')}
-            className="mt-5 px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-sm font-semibold"
-          >
-            Əsas səhifəyə qayıt
+          <button type="button" onClick={() => window.location.assign('/')} className={`mt-5 ${primaryButtonClass}`}>
+            Əsas səhifəyə qayıdın
           </button>
         </div>
       </div>

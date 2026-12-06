@@ -70,6 +70,7 @@ const reviewSchema = z
 // ---------- Köməkçi funksiyalar ----------
 
 const NOT_FOUND = 'Tapşırıq tapılmadı';
+const STATE_CHANGED = 'Tapşırığın vəziyyəti bu arada dəyişib. Səhifəni yeniləyib yenidən cəhd edin';
 
 const loadTask = async (rawId: unknown): Promise<TaskDoc> => {
   const task = await Task.findById(parse(objectId, rawId));
@@ -303,15 +304,17 @@ router.patch('/:id/status', async (req: AuthRequest, res) => {
   }
 
   const withdrawing = progress.status === 'submitted';
-  const updated = await TaskProgress.findByIdAndUpdate(
-    progress._id,
+  // Status filtrdədir: oxuma ilə yazma arasında mentor qərar veribsə, üzərinə yazılmır
+  const updated = await TaskProgress.findOneAndUpdate(
+    { _id: progress._id, status: progress.status },
     {
       $set: { status, ...(withdrawing ? { submittedAt: null } : {}) },
       ...(withdrawing ? historyEntry('withdrawn', '', user._id) : {}),
     },
     { new: true }
   );
-  res.json({ taskId: task._id, status: updated!.status });
+  if (!updated) throw new HttpError(409, STATE_CHANGED);
+  res.json({ taskId: task._id, status: updated.status });
 });
 
 // 5. Tapşırığı redaktə et (yalnız yaradan şəxs)
@@ -326,6 +329,9 @@ router.patch('/:id', async (req: AuthRequest, res) => {
   }
 
   const deadlineChanged = data.deadline !== undefined && data.deadline.getTime() !== task.deadline.getTime();
+  if (deadlineChanged && data.deadline!.getTime() < Date.now() - 60_000) {
+    throw new HttpError(400, 'Deadline keçmiş tarix ola bilməz');
+  }
 
   if (data.title !== undefined) task.title = data.title;
   if (data.shortNote !== undefined) task.shortNote = data.shortNote;
@@ -365,14 +371,15 @@ router.post('/:id/submit', async (req: AuthRequest, res) => {
   }
 
   const now = new Date();
-  const updated = await TaskProgress.findByIdAndUpdate(
-    progress._id,
+  const updated = await TaskProgress.findOneAndUpdate(
+    { _id: progress._id, status: progress.status },
     {
       $set: { status: 'submitted', submissionNote, submittedAt: now },
       ...historyEntry('submitted', submissionNote, user._id),
     },
     { new: true }
   );
+  if (!updated) throw new HttpError(409, STATE_CHANGED);
 
   const late = now.getTime() > task.deadline.getTime();
   await notify(
@@ -407,19 +414,21 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
   if (progress.status === 'done') {
     throw new HttpError(409, 'Bu təhvil artıq təsdiqlənib');
   }
-  if (decision === 'request_changes' && progress.status !== 'submitted') {
-    throw new HttpError(409, 'Düzəliş yalnız təhvil verilmiş iş üçün istənilə bilər');
+  if (progress.status !== 'submitted') {
+    throw new HttpError(409, 'Yalnız təhvil verilmiş iş yoxlanıla bilər');
   }
 
   const status = decision === 'approve' ? 'done' : 'changes_requested';
-  const updated = await TaskProgress.findByIdAndUpdate(
-    progress._id,
+  // Menti bu arada təhvili geri götürübsə, filtr uyğun gəlmir
+  const updated = await TaskProgress.findOneAndUpdate(
+    { _id: progress._id, status: 'submitted' },
     {
       $set: { status, mentorFeedback: feedback, reviewedAt: new Date() },
       ...historyEntry(decision === 'approve' ? 'approved' : 'changes_requested', feedback, user._id),
     },
     { new: true }
   );
+  if (!updated) throw new HttpError(409, STATE_CHANGED);
 
   await notify(
     [mentee._id],

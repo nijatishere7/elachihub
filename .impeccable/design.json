@@ -1,0 +1,856 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T16:07:06.094Z",
+  "title": "Design System: ƏlaçıHub",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Paper Ground",
+        "canonical": "#f4f7f4",
+        "cssVar": "--c-ground",
+        "tonalRamp": [
+          "oklch(15% 0.005 145.5)",
+          "oklch(25% 0.007 145.5)",
+          "oklch(36% 0.009 145.5)",
+          "oklch(47% 0.011 145.5)",
+          "oklch(58% 0.012 145.5)",
+          "oklch(70% 0.010 145.5)",
+          "oklch(82% 0.008 145.5)",
+          "oklch(95% 0.005 145.5)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Sheet",
+        "canonical": "#ffffff",
+        "cssVar": "--c-surface",
+        "tonalRamp": [
+          "oklch(15% 0.005 89.9)",
+          "oklch(25% 0.007 89.9)",
+          "oklch(36% 0.009 89.9)",
+          "oklch(47% 0.011 89.9)",
+          "oklch(58% 0.012 89.9)",
+          "oklch(70% 0.010 89.9)",
+          "oklch(82% 0.008 89.9)",
+          "oklch(95% 0.005 89.9)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Tinted Sheet",
+        "canonical": "#edf2ee",
+        "cssVar": "--c-surface-2",
+        "tonalRamp": [
+          "oklch(15% 0.005 151.9)",
+          "oklch(25% 0.007 151.9)",
+          "oklch(36% 0.009 151.9)",
+          "oklch(47% 0.011 151.9)",
+          "oklch(58% 0.012 151.9)",
+          "oklch(70% 0.010 151.9)",
+          "oklch(82% 0.008 151.9)",
+          "oklch(95% 0.005 151.9)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised Segment",
+        "canonical": "#ffffff",
+        "cssVar": "--c-raised",
+        "tonalRamp": [
+          "oklch(15% 0.005 89.9)",
+          "oklch(25% 0.007 89.9)",
+          "oklch(36% 0.009 89.9)",
+          "oklch(47% 0.011 89.9)",
+          "oklch(58% 0.012 89.9)",
+          "oklch(70% 0.010 89.9)",
+          "oklch(82% 0.008 89.9)",
+          "oklch(95% 0.005 89.9)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d5ded8",
+        "cssVar": "--c-line",
+        "tonalRamp": [
+          "oklch(15% 0.006 157.0)",
+          "oklch(25% 0.007 157.0)",
+          "oklch(36% 0.009 157.0)",
+          "oklch(47% 0.011 157.0)",
+          "oklch(58% 0.012 157.0)",
+          "oklch(70% 0.010 157.0)",
+          "oklch(82% 0.008 157.0)",
+          "oklch(95% 0.006 157.0)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Firm Line",
+        "canonical": "#b3c1b8",
+        "cssVar": "--c-line-strong",
+        "tonalRamp": [
+          "oklch(15% 0.009 157.8)",
+          "oklch(25% 0.012 157.8)",
+          "oklch(36% 0.015 157.8)",
+          "oklch(47% 0.018 157.8)",
+          "oklch(58% 0.019 157.8)",
+          "oklch(70% 0.016 157.8)",
+          "oklch(82% 0.013 157.8)",
+          "oklch(95% 0.009 157.8)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Forest Ink Black",
+        "canonical": "#15241d",
+        "cssVar": "--c-ink",
+        "tonalRamp": [
+          "oklch(15% 0.011 163.8)",
+          "oklch(25% 0.015 163.8)",
+          "oklch(36% 0.018 163.8)",
+          "oklch(47% 0.022 163.8)",
+          "oklch(58% 0.024 163.8)",
+          "oklch(70% 0.020 163.8)",
+          "oklch(82% 0.016 163.8)",
+          "oklch(95% 0.011 163.8)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Moss Grey",
+        "canonical": "#4f6158",
+        "cssVar": "--c-muted",
+        "tonalRamp": [
+          "oklch(15% 0.012 163.6)",
+          "oklch(25% 0.016 163.6)",
+          "oklch(36% 0.019 163.6)",
+          "oklch(47% 0.023 163.6)",
+          "oklch(58% 0.025 163.6)",
+          "oklch(70% 0.021 163.6)",
+          "oklch(82% 0.017 163.6)",
+          "oklch(95% 0.012 163.6)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Əlaçı Forest Green",
+        "canonical": "#1e4d38",
+        "cssVar": "--c-primary",
+        "tonalRamp": [
+          "oklch(15% 0.029 161.8)",
+          "oklch(25% 0.037 161.8)",
+          "oklch(36% 0.047 161.8)",
+          "oklch(47% 0.056 161.8)",
+          "oklch(58% 0.061 161.8)",
+          "oklch(70% 0.050 161.8)",
+          "oklch(82% 0.040 161.8)",
+          "oklch(95% 0.029 161.8)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Deep Forest",
+        "canonical": "#163c2b",
+        "cssVar": "--c-primary-hover",
+        "tonalRamp": [
+          "oklch(15% 0.024 161.8)",
+          "oklch(25% 0.032 161.8)",
+          "oklch(36% 0.040 161.8)",
+          "oklch(47% 0.048 161.8)",
+          "oklch(58% 0.051 161.8)",
+          "oklch(70% 0.042 161.8)",
+          "oklch(82% 0.034 161.8)",
+          "oklch(95% 0.024 161.8)"
+        ]
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Forest Ink",
+        "canonical": "#1e4d38",
+        "cssVar": "--c-primary-ink",
+        "tonalRamp": [
+          "oklch(15% 0.029 161.8)",
+          "oklch(25% 0.037 161.8)",
+          "oklch(36% 0.047 161.8)",
+          "oklch(47% 0.056 161.8)",
+          "oklch(58% 0.061 161.8)",
+          "oklch(70% 0.050 161.8)",
+          "oklch(82% 0.040 161.8)",
+          "oklch(95% 0.029 161.8)"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Approved Wash",
+        "canonical": "#e2eee6",
+        "cssVar": "--c-primary-soft",
+        "tonalRamp": [
+          "oklch(15% 0.008 156.9)",
+          "oklch(25% 0.010 156.9)",
+          "oklch(36% 0.012 156.9)",
+          "oklch(47% 0.015 156.9)",
+          "oklch(58% 0.016 156.9)",
+          "oklch(70% 0.013 156.9)",
+          "oklch(82% 0.010 156.9)",
+          "oklch(95% 0.008 156.9)"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Primary",
+        "canonical": "#ffffff",
+        "cssVar": "--c-on-primary",
+        "tonalRamp": [
+          "oklch(15% 0.005 89.9)",
+          "oklch(25% 0.007 89.9)",
+          "oklch(36% 0.009 89.9)",
+          "oklch(47% 0.011 89.9)",
+          "oklch(58% 0.012 89.9)",
+          "oklch(70% 0.010 89.9)",
+          "oklch(82% 0.008 89.9)",
+          "oklch(95% 0.005 89.9)"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Portal Amber",
+        "canonical": "#d9821e",
+        "cssVar": "--c-accent",
+        "tonalRamp": [
+          "oklch(15% 0.067 62.5)",
+          "oklch(25% 0.087 62.5)",
+          "oklch(36% 0.110 62.5)",
+          "oklch(47% 0.132 62.5)",
+          "oklch(58% 0.142 62.5)",
+          "oklch(70% 0.118 62.5)",
+          "oklch(82% 0.094 62.5)",
+          "oklch(95% 0.067 62.5)"
+        ]
+      },
+      "accent-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "canonical": "#8a4b06",
+        "cssVar": "--c-accent-ink",
+        "tonalRamp": [
+          "oklch(15% 0.050 58.9)",
+          "oklch(25% 0.066 58.9)",
+          "oklch(36% 0.082 58.9)",
+          "oklch(47% 0.099 58.9)",
+          "oklch(58% 0.106 58.9)",
+          "oklch(70% 0.088 58.9)",
+          "oklch(82% 0.070 58.9)",
+          "oklch(95% 0.050 58.9)"
+        ]
+      },
+      "accent-soft": {
+        "role": "secondary",
+        "displayName": "Attention Wash",
+        "canonical": "#fcefd9",
+        "cssVar": "--c-accent-soft",
+        "tonalRamp": [
+          "oklch(15% 0.015 81.0)",
+          "oklch(25% 0.019 81.0)",
+          "oklch(36% 0.024 81.0)",
+          "oklch(47% 0.029 81.0)",
+          "oklch(58% 0.031 81.0)",
+          "oklch(70% 0.026 81.0)",
+          "oklch(82% 0.020 81.0)",
+          "oklch(95% 0.015 81.0)"
+        ]
+      },
+      "on-accent": {
+        "role": "secondary",
+        "displayName": "Burnt Umber",
+        "canonical": "#2a1705",
+        "cssVar": "--c-on-accent",
+        "tonalRamp": [
+          "oklch(15% 0.019 62.4)",
+          "oklch(25% 0.025 62.4)",
+          "oklch(36% 0.032 62.4)",
+          "oklch(47% 0.038 62.4)",
+          "oklch(58% 0.041 62.4)",
+          "oklch(70% 0.034 62.4)",
+          "oklch(82% 0.027 62.4)",
+          "oklch(95% 0.019 62.4)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Rust",
+        "canonical": "#b42318",
+        "cssVar": "--c-danger",
+        "tonalRamp": [
+          "oklch(15% 0.083 29.5)",
+          "oklch(25% 0.108 29.5)",
+          "oklch(36% 0.135 29.5)",
+          "oklch(47% 0.162 29.5)",
+          "oklch(58% 0.175 29.5)",
+          "oklch(70% 0.145 29.5)",
+          "oklch(82% 0.115 29.5)",
+          "oklch(95% 0.083 29.5)"
+        ]
+      },
+      "danger-ink": {
+        "role": "tertiary",
+        "displayName": "Rust Ink",
+        "canonical": "#9a1c12",
+        "cssVar": "--c-danger-ink",
+        "tonalRamp": [
+          "oklch(15% 0.074 29.6)",
+          "oklch(25% 0.096 29.6)",
+          "oklch(36% 0.121 29.6)",
+          "oklch(47% 0.145 29.6)",
+          "oklch(58% 0.156 29.6)",
+          "oklch(70% 0.129 29.6)",
+          "oklch(82% 0.103 29.6)",
+          "oklch(95% 0.074 29.6)"
+        ]
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Rust Wash",
+        "canonical": "#fdecea",
+        "cssVar": "--c-danger-soft",
+        "tonalRamp": [
+          "oklch(15% 0.009 25.6)",
+          "oklch(25% 0.011 25.6)",
+          "oklch(36% 0.014 25.6)",
+          "oklch(47% 0.017 25.6)",
+          "oklch(58% 0.018 25.6)",
+          "oklch(70% 0.015 25.6)",
+          "oklch(82% 0.012 25.6)",
+          "oklch(95% 0.009 25.6)"
+        ]
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "Paper Ground (dark theme)",
+        "canonical": "#0e1512",
+        "cssVar": "--c-ground",
+        "tonalRamp": [
+          "oklch(15% 0.006 167.0)",
+          "oklch(25% 0.007 167.0)",
+          "oklch(36% 0.009 167.0)",
+          "oklch(47% 0.011 167.0)",
+          "oklch(58% 0.012 167.0)",
+          "oklch(70% 0.010 167.0)",
+          "oklch(82% 0.008 167.0)",
+          "oklch(95% 0.006 167.0)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "White Sheet (dark theme)",
+        "canonical": "#151f1a",
+        "cssVar": "--c-surface",
+        "tonalRamp": [
+          "oklch(15% 0.008 163.0)",
+          "oklch(25% 0.010 163.0)",
+          "oklch(36% 0.013 163.0)",
+          "oklch(47% 0.015 163.0)",
+          "oklch(58% 0.017 163.0)",
+          "oklch(70% 0.014 163.0)",
+          "oklch(82% 0.011 163.0)",
+          "oklch(95% 0.008 163.0)"
+        ]
+      },
+      "surface-2-dark": {
+        "role": "neutral",
+        "displayName": "Tinted Sheet (dark theme)",
+        "canonical": "#1c2822",
+        "cssVar": "--c-surface-2",
+        "tonalRamp": [
+          "oklch(15% 0.009 163.0)",
+          "oklch(25% 0.012 163.0)",
+          "oklch(36% 0.015 163.0)",
+          "oklch(47% 0.018 163.0)",
+          "oklch(58% 0.019 163.0)",
+          "oklch(70% 0.016 163.0)",
+          "oklch(82% 0.013 163.0)",
+          "oklch(95% 0.009 163.0)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "Raised Segment (dark theme)",
+        "canonical": "#2a3a32",
+        "cssVar": "--c-raised",
+        "tonalRamp": [
+          "oklch(15% 0.011 163.0)",
+          "oklch(25% 0.015 163.0)",
+          "oklch(36% 0.019 163.0)",
+          "oklch(47% 0.022 163.0)",
+          "oklch(58% 0.024 163.0)",
+          "oklch(70% 0.020 163.0)",
+          "oklch(82% 0.016 163.0)",
+          "oklch(95% 0.011 163.0)"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark theme)",
+        "canonical": "#2a3832",
+        "cssVar": "--c-line",
+        "tonalRamp": [
+          "oklch(15% 0.010 167.0)",
+          "oklch(25% 0.013 167.0)",
+          "oklch(36% 0.016 167.0)",
+          "oklch(47% 0.019 167.0)",
+          "oklch(58% 0.020 167.0)",
+          "oklch(70% 0.017 167.0)",
+          "oklch(82% 0.013 167.0)",
+          "oklch(95% 0.010 167.0)"
+        ]
+      },
+      "line-strong-dark": {
+        "role": "neutral",
+        "displayName": "Firm Line (dark theme)",
+        "canonical": "#3d4f46",
+        "cssVar": "--c-line-strong",
+        "tonalRamp": [
+          "oklch(15% 0.012 163.3)",
+          "oklch(25% 0.016 163.3)",
+          "oklch(36% 0.020 163.3)",
+          "oklch(47% 0.024 163.3)",
+          "oklch(58% 0.026 163.3)",
+          "oklch(70% 0.022 163.3)",
+          "oklch(82% 0.017 163.3)",
+          "oklch(95% 0.012 163.3)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Forest Ink Black (dark theme)",
+        "canonical": "#e6eee9",
+        "cssVar": "--c-ink",
+        "tonalRamp": [
+          "oklch(15% 0.005 158.8)",
+          "oklch(25% 0.007 158.8)",
+          "oklch(36% 0.009 158.8)",
+          "oklch(47% 0.011 158.8)",
+          "oklch(58% 0.012 158.8)",
+          "oklch(70% 0.010 158.8)",
+          "oklch(82% 0.008 158.8)",
+          "oklch(95% 0.005 158.8)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Moss Grey (dark theme)",
+        "canonical": "#a2b3aa",
+        "cssVar": "--c-muted",
+        "tonalRamp": [
+          "oklch(15% 0.010 162.8)",
+          "oklch(25% 0.013 162.8)",
+          "oklch(36% 0.017 162.8)",
+          "oklch(47% 0.020 162.8)",
+          "oklch(58% 0.022 162.8)",
+          "oklch(70% 0.018 162.8)",
+          "oklch(82% 0.014 162.8)",
+          "oklch(95% 0.010 162.8)"
+        ]
+      },
+      "primary-dark": {
+        "role": "primary",
+        "displayName": "Əlaçı Forest Green (dark theme)",
+        "canonical": "#2e7d57",
+        "cssVar": "--c-primary",
+        "tonalRamp": [
+          "oklch(15% 0.045 159.2)",
+          "oklch(25% 0.058 159.2)",
+          "oklch(36% 0.073 159.2)",
+          "oklch(47% 0.088 159.2)",
+          "oklch(58% 0.094 159.2)",
+          "oklch(70% 0.078 159.2)",
+          "oklch(82% 0.062 159.2)",
+          "oklch(95% 0.045 159.2)"
+        ]
+      },
+      "primary-hover-dark": {
+        "role": "primary",
+        "displayName": "Deep Forest (dark theme)",
+        "canonical": "#36906a",
+        "cssVar": "--c-primary-hover",
+        "tonalRamp": [
+          "oklch(15% 0.047 162.3)",
+          "oklch(25% 0.062 162.3)",
+          "oklch(36% 0.077 162.3)",
+          "oklch(47% 0.093 162.3)",
+          "oklch(58% 0.100 162.3)",
+          "oklch(70% 0.083 162.3)",
+          "oklch(82% 0.066 162.3)",
+          "oklch(95% 0.047 162.3)"
+        ]
+      },
+      "primary-ink-dark": {
+        "role": "primary",
+        "displayName": "Forest Ink (dark theme)",
+        "canonical": "#86d3aa",
+        "cssVar": "--c-primary-ink",
+        "tonalRamp": [
+          "oklch(15% 0.044 159.9)",
+          "oklch(25% 0.057 159.9)",
+          "oklch(36% 0.072 159.9)",
+          "oklch(47% 0.086 159.9)",
+          "oklch(58% 0.093 159.9)",
+          "oklch(70% 0.077 159.9)",
+          "oklch(82% 0.061 159.9)",
+          "oklch(95% 0.044 159.9)"
+        ]
+      },
+      "primary-soft-dark": {
+        "role": "primary",
+        "displayName": "Approved Wash (dark theme)",
+        "canonical": "#1c3428",
+        "cssVar": "--c-primary-soft",
+        "tonalRamp": [
+          "oklch(15% 0.017 161.3)",
+          "oklch(25% 0.022 161.3)",
+          "oklch(36% 0.028 161.3)",
+          "oklch(47% 0.033 161.3)",
+          "oklch(58% 0.036 161.3)",
+          "oklch(70% 0.030 161.3)",
+          "oklch(82% 0.024 161.3)",
+          "oklch(95% 0.017 161.3)"
+        ]
+      },
+      "accent-dark": {
+        "role": "secondary",
+        "displayName": "Portal Amber (dark theme)",
+        "canonical": "#e99a45",
+        "cssVar": "--c-accent",
+        "tonalRamp": [
+          "oklch(15% 0.062 64.7)",
+          "oklch(25% 0.081 64.7)",
+          "oklch(36% 0.101 64.7)",
+          "oklch(47% 0.122 64.7)",
+          "oklch(58% 0.131 64.7)",
+          "oklch(70% 0.109 64.7)",
+          "oklch(82% 0.086 64.7)",
+          "oklch(95% 0.062 64.7)"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "secondary",
+        "displayName": "Amber Ink (dark theme)",
+        "canonical": "#f2b670",
+        "cssVar": "--c-accent-ink",
+        "tonalRamp": [
+          "oklch(15% 0.051 69.5)",
+          "oklch(25% 0.066 69.5)",
+          "oklch(36% 0.083 69.5)",
+          "oklch(47% 0.099 69.5)",
+          "oklch(58% 0.107 69.5)",
+          "oklch(70% 0.089 69.5)",
+          "oklch(82% 0.071 69.5)",
+          "oklch(95% 0.051 69.5)"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "secondary",
+        "displayName": "Attention Wash (dark theme)",
+        "canonical": "#382915",
+        "cssVar": "--c-accent-soft",
+        "tonalRamp": [
+          "oklch(15% 0.018 73.2)",
+          "oklch(25% 0.023 73.2)",
+          "oklch(36% 0.029 73.2)",
+          "oklch(47% 0.035 73.2)",
+          "oklch(58% 0.038 73.2)",
+          "oklch(70% 0.031 73.2)",
+          "oklch(82% 0.025 73.2)",
+          "oklch(95% 0.018 73.2)"
+        ]
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Rust (dark theme)",
+        "canonical": "#c0392b",
+        "cssVar": "--c-danger",
+        "tonalRamp": [
+          "oklch(15% 0.079 29.7)",
+          "oklch(25% 0.103 29.7)",
+          "oklch(36% 0.129 29.7)",
+          "oklch(47% 0.155 29.7)",
+          "oklch(58% 0.167 29.7)",
+          "oklch(70% 0.138 29.7)",
+          "oklch(82% 0.110 29.7)",
+          "oklch(95% 0.079 29.7)"
+        ]
+      },
+      "danger-ink-dark": {
+        "role": "tertiary",
+        "displayName": "Rust Ink (dark theme)",
+        "canonical": "#f2918a",
+        "cssVar": "--c-danger-ink",
+        "tonalRamp": [
+          "oklch(15% 0.054 24.7)",
+          "oklch(25% 0.070 24.7)",
+          "oklch(36% 0.088 24.7)",
+          "oklch(47% 0.106 24.7)",
+          "oklch(58% 0.114 24.7)",
+          "oklch(70% 0.094 24.7)",
+          "oklch(82% 0.075 24.7)",
+          "oklch(95% 0.054 24.7)"
+        ]
+      },
+      "danger-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Rust Wash (dark theme)",
+        "canonical": "#3a1d1a",
+        "cssVar": "--c-danger-soft",
+        "tonalRamp": [
+          "oklch(15% 0.021 26.8)",
+          "oklch(25% 0.027 26.8)",
+          "oklch(36% 0.034 26.8)",
+          "oklch(47% 0.041 26.8)",
+          "oklch(58% 0.044 26.8)",
+          "oklch(70% 0.037 26.8)",
+          "oklch(82% 0.029 26.8)",
+          "oklch(95% 0.021 26.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Single page title on auth, waiting and password pages."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Typeset ƏlaçıHub: green body, amber Ə. 1.25rem in top bar, 1.5rem above auth cards."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings (Tapşırıqlar, Yeni tapşırıq, Qrup kodu)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Task titles, dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text, notes, feedback, inputs; notes cap at 70ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, nav items, buttons (600), filter segments."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Type badge, small status chips, timestamps, count badges (700)."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Group and invite codes only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "segment-lift",
+        "value": "0 1px 3px rgb(0 0 0 / 0.12)",
+        "purpose": "Selected segment in a segmented control."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 24px -8px rgb(0 0 0 / 0.25)",
+        "purpose": "Bottom-right toasts."
+      },
+      {
+        "name": "popover",
+        "value": "0 16px 40px -12px rgb(0 0 0 / 0.3)",
+        "purpose": "Notifications dropdown."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 48px -12px rgb(0 0 0 / 0.35)",
+        "purpose": "Native <dialog> confirm; backdrop rgb(0 0 0 / 0.4)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms ease (Tailwind transition-colors default)",
+        "purpose": "Hover and focus colour changes on buttons, nav, inputs."
+      },
+      {
+        "name": "card-highlight",
+        "value": "border-color, box-shadow 300ms",
+        "purpose": "Task card highlight when reached from a notification."
+      },
+      {
+        "name": "progress-fill",
+        "value": "width 500ms ease-out",
+        "purpose": "Status-strip progress bar."
+      }
+    ],
+    "focus": {
+      "value": "2px solid var(--c-primary-ink); outline-offset: 2px",
+      "purpose": "Global :focus-visible ring."
+    },
+    "themes": {
+      "light": "default :root",
+      "dark": "@media (prefers-color-scheme: dark), same --c-* roles; see *-dark frontmatter keys"
+    },
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action: create task, approve, sign in, save.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>Təsdiqlə</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font:600 0.875rem/1.25rem system-ui,'Segoe UI',Roboto,sans-serif;transition:background-color .15s,color .15s,border-color .15s;cursor:pointer;padding:10px 16px;border:none;background:var(--c-primary,#1e4d38);color:var(--c-on-primary,#fff);} .ds-btn-primary:hover{background:var(--c-primary-hover,#163c2b);} .ds-btn-primary:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;} .ds-btn-primary:disabled{opacity:.5;cursor:not-allowed;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Cancel, withdraw, request changes, reject.",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>Düzəliş istə</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font:600 0.875rem/1.25rem system-ui,'Segoe UI',Roboto,sans-serif;transition:background-color .15s,color .15s,border-color .15s;cursor:pointer;padding:10px 16px;background:var(--c-surface,#fff);color:var(--c-ink,#15241d);border:1px solid var(--c-line-strong,#b3c1b8);} .ds-btn-secondary:hover{background:var(--c-surface-2,#edf2ee);} .ds-btn-secondary:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Confirm button of destructive dialogs only.",
+      "html": "<button class=\"ds-btn-danger\">Sil</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font:600 0.875rem/1.25rem system-ui,'Segoe UI',Roboto,sans-serif;transition:background-color .15s,color .15s,border-color .15s;cursor:pointer;padding:10px 16px;border:none;background:var(--c-danger,#b42318);color:#fff;} .ds-btn-danger:hover{filter:brightness(1.1);} .ds-btn-danger:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, white field, firm border, green focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Başlıq</span><input class=\"ds-input\" placeholder=\"Məs: Həftəlik hədəf analizini tamamlayın\"></label>",
+      "css": ".ds-field{display:block;font-family:system-ui,'Segoe UI',Roboto,sans-serif;} .ds-field-label{display:block;margin-bottom:6px;font-size:.875rem;font-weight:500;color:var(--c-ink,#15241d);} .ds-input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;background:var(--c-surface,#fff);border:1px solid var(--c-line-strong,#b3c1b8);color:var(--c-ink,#15241d);font:inherit;font-size:.875rem;transition:border-color .15s;} .ds-input::placeholder{color:var(--c-muted,#4f6158);} .ds-input:focus{border-color:var(--c-primary-ink,#1e4d38);} .ds-input:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Wordmark with amber Ə, pill nav items, amber count badge.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-wordmark\"><span class=\"ds-wordmark-e\">Ə</span>laçıHub</span><a class=\"ds-nav-item ds-nav-active\" href=\"#\">Tapşırıqlar</a><a class=\"ds-nav-item\" href=\"#\">Qrupum <span class=\"ds-count\">1</span></a><a class=\"ds-nav-item\" href=\"#\">Profil</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:4px;padding:10px 16px;background:var(--c-surface,#fff);border-bottom:1px solid var(--c-line,#d5ded8);font-family:system-ui,'Segoe UI',Roboto,sans-serif;} .ds-wordmark{font-weight:700;font-size:1.25rem;letter-spacing:-0.02em;color:var(--c-primary-ink,#1e4d38);margin-right:16px;} .ds-wordmark-e{color:var(--c-accent,#d9821e);} .ds-nav-item{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;font-size:.875rem;font-weight:500;color:var(--c-muted,#4f6158);text-decoration:none;transition:background-color .15s,color .15s;} .ds-nav-item:hover{color:var(--c-ink,#15241d);background:var(--c-surface-2,#edf2ee);} .ds-nav-item:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;} .ds-nav-active,.ds-nav-active:hover{background:var(--c-primary-soft,#e2eee6);color:var(--c-primary-ink,#1e4d38);} .ds-count{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:9999px;background:var(--c-accent,#d9821e);color:var(--c-on-accent,#2a1705);font-size:.75rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "status-submitted",
+      "description": "Five task states by the Three Meanings Rule.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-todo\">Görüləcək</span><span class=\"ds-chip ds-chip-progress\">İcradadır</span><span class=\"ds-chip ds-chip-submitted\">Yoxlamada</span><span class=\"ds-chip ds-chip-changes\">Düzəliş lazımdır</span><span class=\"ds-chip ds-chip-done\">Təsdiqləndi</span></div>",
+      "css": ".ds-chips{display:flex;flex-wrap:wrap;gap:6px;font-family:system-ui,'Segoe UI',Roboto,sans-serif;} .ds-chip{padding:4px 10px;border-radius:8px;border:1px solid;font-size:.875rem;font-weight:500;} .ds-chip-todo{background:var(--c-surface-2,#edf2ee);border-color:var(--c-line-strong,#b3c1b8);color:var(--c-muted,#4f6158);} .ds-chip-progress{background:var(--c-surface,#fff);border-color:color-mix(in srgb,var(--c-primary-ink,#1e4d38) 40%,transparent);color:var(--c-primary-ink,#1e4d38);} .ds-chip-submitted{background:var(--c-accent-soft,#fcefd9);border-color:color-mix(in srgb,var(--c-accent,#d9821e) 50%,transparent);color:var(--c-accent-ink,#8a4b06);} .ds-chip-changes{background:var(--c-surface,#fff);border-color:color-mix(in srgb,var(--c-accent,#d9821e) 70%,transparent);color:var(--c-accent-ink,#8a4b06);} .ds-chip-done{background:var(--c-primary-soft,#e2eee6);border-color:color-mix(in srgb,var(--c-primary-ink,#1e4d38) 30%,transparent);color:var(--c-primary-ink,#1e4d38);}"
+    },
+    {
+      "name": "Segmented Filter",
+      "kind": "custom",
+      "refersTo": "segment-selected",
+      "description": "Type filter with tabular counts; selected segment lifted.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg-btn\" aria-pressed=\"true\">Hamısı <span class=\"ds-seg-n\">3</span></button><button class=\"ds-seg-btn\" aria-pressed=\"false\">Qrup <span class=\"ds-seg-n\">2</span></button><button class=\"ds-seg-btn\" aria-pressed=\"false\">Fərdi <span class=\"ds-seg-n\">1</span></button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:4px;padding:4px;border-radius:8px;background:var(--c-surface-2,#edf2ee);border:1px solid var(--c-line,#d5ded8);font-family:system-ui,'Segoe UI',Roboto,sans-serif;} .ds-seg-btn{padding:6px 12px;border-radius:6px;border:none;background:transparent;color:var(--c-muted,#4f6158);font:500 .875rem/1.25rem inherit;font-family:inherit;cursor:pointer;transition:background-color .15s,color .15s;} .ds-seg-btn:hover{color:var(--c-ink,#15241d);} .ds-seg-btn:focus-visible{outline:2px solid var(--c-primary-ink,#1e4d38);outline-offset:2px;} .ds-seg-btn[aria-pressed=true]{background:var(--c-raised,#fff);color:var(--c-primary-ink,#1e4d38);box-shadow:0 1px 3px rgb(0 0 0/.12);} .ds-seg-n{opacity:.7;font-variant-numeric:tabular-nums;}"
+    },
+    {
+      "name": "Status Strip",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "One-line workload summary: progress bar plus inline attention counts. Replaces stat tiles.",
+      "html": "<section class=\"ds-strip\"><div class=\"ds-strip-main\"><div class=\"ds-strip-row\"><span class=\"ds-strip-label\">Ümumi irəliləyiş</span><span class=\"ds-strip-num\"><b>2</b> / 5 tamamlanıb · 40%</span></div><div class=\"ds-bar\"><div class=\"ds-bar-fill\" style=\"width:40%\"></div></div></div><div class=\"ds-strip-items\"><span class=\"ds-strip-overdue\">1 tapşırıq gecikir</span><span class=\"ds-strip-soon\">2 tapşırığın son tarixi 48 saat ərzindədir</span></div></section>",
+      "css": ".ds-strip{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;padding:16px 20px;background:var(--c-surface,#fff);border:1px solid var(--c-line,#d5ded8);border-radius:12px;font-family:system-ui,'Segoe UI',Roboto,sans-serif;font-size:.875rem;color:var(--c-ink,#15241d);} .ds-strip-main{flex:1;min-width:220px;} .ds-strip-row{display:flex;justify-content:space-between;gap:12px;} .ds-strip-label{font-weight:500;} .ds-strip-num{color:var(--c-muted,#4f6158);font-variant-numeric:tabular-nums;} .ds-strip-num b{color:var(--c-ink,#15241d);font-weight:600;} .ds-bar{margin-top:8px;height:8px;border-radius:9999px;background:var(--c-surface-2,#edf2ee);overflow:hidden;} .ds-bar-fill{height:100%;border-radius:9999px;background:var(--c-primary,#1e4d38);transition:width .5s ease-out;} .ds-strip-items{display:flex;flex-wrap:wrap;gap:8px 24px;font-weight:500;font-variant-numeric:tabular-nums;} .ds-strip-overdue{color:var(--c-danger-ink,#9a1c12);} .ds-strip-soon{color:var(--c-accent-ink,#8a4b06);}"
+    },
+    {
+      "name": "Task Card",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat card: muted type, title, status chip, deadline footer above a hairline.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><div><span class=\"ds-card-type\">Qrup</span><h3 class=\"ds-card-title\">Həftəlik hədəf analizi</h3></div><span class=\"ds-chip-s\">Yoxlamada</span></div><p class=\"ds-card-note\">Hədəflərinizi şablon üzrə doldurun.</p><div class=\"ds-card-foot\">Son tarix: <time>7 dekabr 2026, 15:55</time></div></article>",
+      "css": ".ds-card{padding:20px;background:var(--c-surface,#fff);border:1px solid var(--c-line,#d5ded8);border-radius:12px;font-family:system-ui,'Segoe UI',Roboto,sans-serif;color:var(--c-ink,#15241d);transition:border-color .3s;} .ds-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;} .ds-card-type{font-size:.75rem;font-weight:500;color:var(--c-muted,#4f6158);} .ds-card-title{margin:4px 0 0;font-size:1rem;font-weight:600;} .ds-chip-s{padding:4px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--c-accent,#d9821e) 50%,transparent);background:var(--c-accent-soft,#fcefd9);color:var(--c-accent-ink,#8a4b06);font-size:.875rem;font-weight:500;} .ds-card-note{margin:8px 0 0;font-size:.875rem;color:var(--c-muted,#4f6158);max-width:70ch;} .ds-card-foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--c-line,#d5ded8);font-size:.875rem;color:var(--c-muted,#4f6158);} .ds-card-foot time{font-variant-numeric:tabular-nums;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Programme Desk",
+    "overview": "A calm, well-kept desk in the Əlaçı portal's colours. Light, faintly green-tinted paper ground; white working surfaces on top; dark forest green for whatever moves work forward; amber only where something is waiting on a person. The interface is a tool used between classes and at a laptop in equal measure, so it stays quiet, dense enough to scan a week of tasks at once, and never decorative. The next deadline and the mentor's last word must always be readable at a glance.\n\nDepth comes from tone and hairline borders, not shadow. Colour carries meaning, not mood: green means progress or approval, amber means attention, rust means overdue or destructive, and nothing else gets a hue. The status of the whole workload is a single sentence-like strip, not a wall of big-number tiles. The dark theme follows the OS and keeps every role identical; only the values change.\n\nRejected outright: the dark-slate Tailwind dashboard with neon status pills, rows of stat tiles, glow, glass and gradients.",
+    "keyCharacteristics": [
+      "Light green-tinted ground (`ground`) with white panels (`surface`); dark theme via `prefers-color-scheme`, same roles.",
+      "Forest green primary for actions, active nav, progress and approval.",
+      "Amber for attention (in review, changes requested, due soon, pending joins, unread counts); rust only for overdue and delete.",
+      "Flat surfaces, 1px hairline borders, 8px controls, 12px panels.",
+      "System sans throughout, tabular numerals for every date and count.",
+      "Typeset wordmark \"ƏlaçıHub\" with an amber \"Ə\".",
+      "Formal Azerbaijani \"siz\" voice; deadlines are \"Son tarix\"."
+    ],
+    "rules": [
+      {
+        "name": "The Three Meanings Rule",
+        "body": "Green = progress or approved. Amber = needs a person's attention (submitted, changes requested, due soon, pending join). Rust = overdue or destructive. No colour is used for decoration, and no fourth status hue is introduced.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rust Reserve Rule",
+        "body": "Rust appears only when a deadline has passed or an action destroys data. \"Changes requested\" is amber, not red; it is a normal step, not a failure.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neutral Type Rule",
+        "body": "Task type (Qrup / Fərdi / Şəxsi) is shown as muted icon + text, never coloured, so it cannot compete with status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every date, time, count and percentage uses `font-variant-numeric: tabular-nums` (`<time>` and `.nums`), so counts and deadlines never jitter as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "No webfonts and no second display face; hierarchy is weight and size only.",
+        "section": "typography"
+      },
+      {
+        "name": "The List First Rule",
+        "body": "On phone, what is due comes before any way of creating more work.",
+        "section": "layout"
+      },
+      {
+        "name": "The Floating-Only Shadow Rule",
+        "body": "A shadow means \"this is above the page\" (toast, popover, dialog, selected segment). Cards and panels never get one. No glow, no glass, no blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour from the `--c-*` tokens so the dark theme follows automatically; never hard-code a hex in a component.",
+      "**Do** map status by the Three Meanings Rule: green for progress/approved, amber for submitted / changes requested / due soon / pending, rust only for overdue and destructive.",
+      "**Do** summarise workload in the one-line status strip with inline text counts.",
+      "**Do** use 8px radius on controls and 12px on containers, with 1px hairline borders.",
+      "**Do** put `tabular-nums` on every date, time, count and percent.",
+      "**Do** write formal Azerbaijani with \"siz\" (\"Kodu mentilərinizlə paylaşın\", \"Daxil olun\"), and label deadlines \"Son tarix\".",
+      "**Do** show the task list before the create form on phone.",
+      "**Do** keep the wordmark typeset: \"ƏlaçıHub\", bold, green body, amber \"Ə\"."
+    ],
+    "donts": [
+      "**Don't** build rows of big-number stat tiles or KPI cards.",
+      "**Don't** use the dark-slate dashboard look, neon status pills, glow, glass, gradients or blur.",
+      "**Don't** put shadows on panels or cards; shadows are for toasts, popovers, dialogs and the selected segment only.",
+      "**Don't** colour \"changes requested\" or \"due soon\" red; red is overdue or delete.",
+      "**Don't** colour task-type badges; type stays muted icon + text.",
+      "**Don't** call a mentor task \"Tamamlandı\" before the mentor approves; it is \"Təsdiqləndi\".",
+      "**Don't** write \"Deadline\", or address the user with \"sən\".",
+      "**Don't** put white text on amber; use `on-accent`."
+    ]
+  }
+}

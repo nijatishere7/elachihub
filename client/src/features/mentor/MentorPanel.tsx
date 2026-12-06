@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, RefreshCw, UserMinus, UserPlus, X } from 'lucide-react';
+import { Check, Copy, RefreshCw, UserMinus, X } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useAuth, useCurrentUser } from '../../context/AuthContext';
 import { useFeedback } from '../../context/FeedbackContext';
+import { hintClass, iconButtonClass, panelClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
 import type { MentorMentees } from '../../types';
 
 /** Mentor üçün: qrup kodu, qoşulma sorğuları və mentilərin idarə olunması */
@@ -47,7 +48,7 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
   const reject = async (id: string, name: string) => {
     const ok = await confirm({
       title: 'Sorğu rədd edilsin?',
-      message: `${name} qrupunuza qoşulmayacaq. O, istəsə yenidən sorğu göndərə bilər.`,
+      message: `${name} qrupunuza qoşulmayacaq. İstəsə, yenidən sorğu göndərə bilər.`,
       confirmText: 'Rədd et',
       danger: true,
     });
@@ -57,7 +58,7 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
   const remove = async (id: string, name: string) => {
     const ok = await confirm({
       title: `${name} qrupdan çıxarılsın?`,
-      message: 'O, artıq tapşırıqlarınızı görməyəcək. Tapşırıq tarixçəsi silinmir.',
+      message: 'Menti artıq tapşırıqlarınızı görməyəcək. Tapşırıq tarixçəsi silinmir.',
       confirmText: 'Çıxar',
       danger: true,
     });
@@ -95,74 +96,73 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
   };
 
   return (
-    <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">Qrup kodu</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Kodu mentilərinizlə paylaşın. Qoşulanlar sizin təsdiqinizdən sonra qrupa daxil olur.
-          </p>
+    <section className={`p-5 sm:p-6 space-y-6 ${panelClass}`} aria-labelledby="group-code-title">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-prose">
+          <h2 id="group-code-title" className="text-lg font-semibold">Qrup kodu</h2>
+          <p className={`${hintClass} mt-1`}>Kodu mentilərinizlə paylaşın. Qoşulanlar sizin təsdiqinizdən sonra qrupa daxil olur.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <code className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-sm tracking-wider text-emerald-300 select-all">
+        <div className="flex items-center gap-1.5">
+          <code className="px-3.5 py-2 rounded-lg bg-primary-soft border border-primary-ink/20 font-mono text-base font-semibold tracking-wider text-primary-ink select-all">
             {user.inviteCode ?? '—'}
           </code>
-          <button type="button" onClick={copyCode} title="Kodu kopyala" aria-label="Kodu kopyala"
-            className="p-2 rounded-lg bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 transition">
-            {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+          <button type="button" onClick={copyCode} title="Kodu kopyala" aria-label="Kodu kopyala" className={iconButtonClass}>
+            {copied ? <Check className="w-4 h-4 text-primary-ink" /> : <Copy className="w-4 h-4" />}
           </button>
-          <button type="button" onClick={rotateCode} disabled={rotating}
-            title="Yeni kod yarat (köhnəsi etibarsız olur)" aria-label="Yeni kod yarat"
-            className="p-2 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-300 hover:text-amber-300 transition disabled:opacity-50">
+          <button type="button" onClick={rotateCode} disabled={rotating} title="Yeni kod yarat (köhnəsi etibarsız olur)"
+            aria-label="Yeni kod yarat" className={iconButtonClass}>
             <RefreshCw className={`w-4 h-4 ${rotating ? 'animate-spin' : ''}`} />
           </button>
+          <span className="sr-only" aria-live="polite">{copied ? 'Kod kopyalandı' : ''}</span>
         </div>
       </div>
 
       {mentees.pending.length > 0 && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2">
-          <h3 className="text-sm font-medium text-amber-300 flex items-center gap-1.5">
-            <UserPlus className="w-4 h-4" /> Təsdiq gözləyənlər ({mentees.pending.length})
+        <div className="rounded-lg bg-accent-soft p-4">
+          <h3 className="text-sm font-semibold text-accent-ink">
+            Təsdiq gözləyənlər <span className="nums">({mentees.pending.length})</span>
           </h3>
-          {mentees.pending.map((m) => (
-            <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div>
-                <span className="font-medium">{m.fullName}</span>
-                <span className="text-xs text-slate-400 ml-2">{m.email}</span>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" disabled={busyId === m.id} onClick={() => approve(m.id, m.fullName)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold disabled:opacity-50">
-                  <Check className="w-3.5 h-3.5" /> Təsdiqlə
-                </button>
-                <button type="button" disabled={busyId === m.id} onClick={() => reject(m.id, m.fullName)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-xs disabled:opacity-50">
-                  <X className="w-3.5 h-3.5" /> Rədd et
-                </button>
-              </div>
-            </div>
-          ))}
+          <ul className="mt-2 divide-y divide-accent/20">
+            {mentees.pending.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <span className="font-medium">{m.fullName}</span>
+                  <span className="text-muted ml-2 break-all">{m.email}</span>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" disabled={busyId === m.id} onClick={() => reject(m.id, m.fullName)} className={smallSecondaryButtonClass}>
+                    <X className="w-3.5 h-3.5" aria-hidden /> Rədd et
+                  </button>
+                  <button type="button" disabled={busyId === m.id} onClick={() => approve(m.id, m.fullName)} className={smallPrimaryButtonClass}>
+                    <Check className="w-3.5 h-3.5" aria-hidden /> Təsdiqlə
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
       <div>
-        <h3 className="text-sm font-medium text-slate-300 mb-2">Mentilər ({mentees.approved.length})</h3>
+        <h3 className="text-sm font-semibold mb-2">
+          Mentilər <span className="nums text-muted font-normal">({mentees.approved.length})</span>
+        </h3>
         {mentees.approved.length === 0 ? (
-          <p className="text-sm text-slate-400">Hələ təsdiqlənmiş mentiniz yoxdur.</p>
+          <p className="text-sm text-muted">Hələ təsdiqlənmiş mentiniz yoxdur.</p>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap gap-2">
             {mentees.approved.map((m) => (
-              <span key={m.id} title={m.email}
-                className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs">
+              <li key={m.id} title={m.email}
+                className="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-surface-2 border border-line text-sm">
                 {m.fullName}
                 <button type="button" disabled={busyId === m.id} onClick={() => remove(m.id, m.fullName)}
                   title="Qrupdan çıxar" aria-label={`${m.fullName} qrupdan çıxar`}
-                  className="p-1 rounded-full text-slate-500 hover:text-rose-300 hover:bg-rose-500/15 transition disabled:opacity-50">
+                  className="p-1.5 rounded-full text-muted hover:text-danger-ink hover:bg-danger-soft transition-colors disabled:opacity-50">
                   <UserMinus className="w-3.5 h-3.5" />
                 </button>
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </section>

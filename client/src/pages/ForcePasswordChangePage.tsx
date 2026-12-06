@@ -14,7 +14,7 @@ export function ForcePasswordChangePage() {
     >
       <ChangePasswordForm currentLabel="Müvəqqəti şifrə" />
       <button type="button" onClick={signOut}
-        className="mt-5 w-full text-center text-xs text-slate-400 hover:text-rose-300 transition">
+        className="mt-5 w-full rounded py-1 text-center text-sm text-muted hover:text-danger-ink transition-colors">
         Çıxış
       </button>
     </AuthCard>

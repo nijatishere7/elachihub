@@ -3,7 +3,9 @@ import { CheckCircle2, Clock, Pencil, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline, isoToLocalInput, localInputToIso } from '../../utils/datetime';
+import { iconButtonClass, inputClass, labelClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
 import type { TaskItem, TaskStatus, User } from '../../types';
+import { LinkifiedText } from './LinkifiedText';
 import { MenteeProgressPanel } from './MenteeProgressPanel';
 import { ReviewRow } from './ReviewRow';
 import {
@@ -47,6 +49,9 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
       ? MENTEE_SELECTABLE
       : null;
 
+  // Menti panelində yoxlama/düzəliş/təsdiq vəziyyəti artıq yazılır, başlıqda təkrarlamırıq
+  const panelShowsStatus = user.role === 'mentee' && !isPersonal && !!task.myProgress && ['submitted', 'changes_requested', 'done'].includes(status);
+
   const run: RunAction = async (request, okMessage, failMessage) => {
     try {
       await request();
@@ -76,13 +81,17 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
   const awaitingCount = assignees.filter((a) => a.status === 'submitted').length;
 
   const borderClass = highlighted
-    ? 'border-emerald-400 ring-2 ring-emerald-400/40'
+    ? 'border-accent ring-2 ring-accent/40'
     : isOverdue
-      ? 'border-rose-500/40'
-      : 'border-slate-800';
+      ? 'border-danger/40'
+      : 'border-line';
 
   return (
-    <article id={`task-${task._id}`} className={`bg-slate-900 border rounded-xl p-4 transition scroll-mt-24 ${borderClass}`}>
+    <article
+      id={`task-${task._id}`}
+      aria-labelledby={`task-title-${task._id}`}
+      className={`bg-surface border rounded-xl p-4 sm:p-5 transition-[border-color,box-shadow] duration-300 scroll-mt-24 ${borderClass}`}
+    >
       {editing ? (
         <TaskEditForm
           task={task}
@@ -95,53 +104,53 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0 flex-1 basis-64">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <TypeBadge type={task.type} />
-                {user.role === 'mentor' && assignee && (
-                  <span className="text-xs text-slate-400">→ {assignee.fullName}</span>
-                )}
+                {user.role === 'mentor' && assignee && <span className="text-xs text-muted">→ {assignee.fullName}</span>}
               </div>
-              <h3 className={`font-semibold text-base break-words ${status === 'done' && isPersonal ? 'line-through text-slate-500' : ''}`}>
+              <h3
+                id={`task-title-${task._id}`}
+                className={`font-semibold text-base break-words ${status === 'done' && isPersonal ? 'line-through text-muted' : ''}`}
+              >
                 {task.title}
               </h3>
-              {task.shortNote && <p className="text-xs text-slate-400 whitespace-pre-wrap break-words">{task.shortNote}</p>}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {selectable ? (
                 <select
                   value={status}
                   aria-label="Status"
                   onChange={(e) => changeStatus(e.target.value as TaskStatus)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border focus:outline-none ${STATUS_CLASS[status]}`}
+                  className={`pl-2.5 pr-7 py-1.5 rounded-lg text-sm font-medium border cursor-pointer ${STATUS_CLASS[status]}`}
                 >
                   {selectable.map((s) => (
                     <option key={s} value={s}>{statusLabel(s, task.type)}</option>
                   ))}
                 </select>
               ) : user.role === 'mentor' ? (
-                <span className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+                <span className="flex flex-wrap items-center gap-1.5 text-sm">
+                  <span className="nums px-2.5 py-1 rounded-lg border border-line bg-surface-2 text-muted">
                     {assignees.length === 0 ? 'Menti yoxdur' : `${approvedCount}/${assignees.length} təsdiqlənib`}
                   </span>
                   {awaitingCount > 0 && (
-                    <span className={`px-2.5 py-1 rounded-lg border ${STATUS_CLASS.submitted}`}>{awaitingCount} yoxlamada</span>
+                    <span className={`nums px-2.5 py-1 rounded-lg border font-medium ${STATUS_CLASS.submitted}`}>{awaitingCount} yoxlamada</span>
                   )}
                 </span>
-              ) : (
-                <span className={`text-xs px-2.5 py-1 rounded-lg border ${STATUS_CLASS[status]}`}>{statusLabel(status, task.type)}</span>
+              ) : panelShowsStatus ? null : (
+                <span className={`text-sm font-medium px-2.5 py-1 rounded-lg border ${STATUS_CLASS[status]}`}>{statusLabel(status, task.type)}</span>
               )}
 
               {canManage(task, user) && (
                 <>
-                  <button type="button" onClick={() => setEditing(true)} title="Redaktə et" aria-label="Redaktə et"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-sky-500/10 transition">
+                  <button type="button" onClick={() => setEditing(true)} title="Redaktə et" aria-label={`"${task.title}" tapşırığını redaktə et`}
+                    className={iconButtonClass}>
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button type="button" onClick={remove} title="Tapşırığı sil" aria-label="Tapşırığı sil"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition">
+                  <button type="button" onClick={remove} title="Sil" aria-label={`"${task.title}" tapşırığını sil`}
+                    className={`${iconButtonClass} hover:text-danger-ink hover:bg-danger-soft`}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </>
@@ -149,12 +158,18 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
             </div>
           </div>
 
+          {task.shortNote && (
+            <p className="mt-2 text-sm text-muted whitespace-pre-wrap break-words max-w-[70ch]">
+              <LinkifiedText text={task.shortNote} />
+            </p>
+          )}
+
           {user.role === 'mentee' && !isPersonal && task.myProgress && (
             <MenteeProgressPanel task={task} progress={task.myProgress} now={now} run={run} />
           )}
 
           {user.role === 'mentor' && !isPersonal && assignees.length > 0 && (
-            <div className="mt-3 pt-2.5 border-t border-slate-800/60 space-y-2">
+            <div className="mt-4 divide-y divide-line border-t border-line">
               {assignees.map((a) => (
                 <ReviewRow key={a.mentee._id} task={task} assignee={a} run={run} />
               ))}
@@ -163,15 +178,15 @@ export function TaskCard({ task, user, now, onChanged, highlighted }: Props) {
         </>
       )}
 
-      <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-        <span className={`inline-flex items-center gap-1 ${isOverdue ? 'text-rose-400 font-medium' : ''}`}>
-          <Clock className="w-3.5 h-3.5" />
-          Deadline: {formatDeadline(task.deadline)}
-          {isOverdue && ' (gecikir)'}
+      <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <span className={`inline-flex items-center gap-1.5 ${isOverdue ? 'text-danger-ink font-medium' : ''}`}>
+          <Clock className="w-4 h-4" aria-hidden />
+          Son tarix: <time dateTime={task.deadline}>{formatDeadline(task.deadline)}</time>
+          {isOverdue && ' · gecikir'}
         </span>
         {status === 'done' && (
-          <span className="inline-flex items-center gap-1 text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5" /> {isPersonal ? 'Bitib' : 'Təsdiqlənib'}
+          <span className="inline-flex items-center gap-1.5 text-primary-ink font-medium">
+            <CheckCircle2 className="w-4 h-4" aria-hidden /> {isPersonal ? 'Bitib' : 'Təsdiqlənib'}
           </span>
         )}
       </div>
@@ -190,7 +205,7 @@ function TaskEditForm({ task, onCancel, onSave }: EditProps) {
   const [note, setNote] = useState(task.shortNote ?? '');
   const [deadline, setDeadline] = useState(isoToLocalInput(task.deadline));
   const [saving, setSaving] = useState(false);
-  const field = 'w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-emerald-500';
+  const id = `edit-${task._id}`;
 
   return (
     <form
@@ -206,18 +221,23 @@ function TaskEditForm({ task, onCancel, onSave }: EditProps) {
         }
       }}
     >
-      <input type="text" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)}
-        aria-label="Başlıq" className={field} />
-      <textarea rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)}
-        aria-label="Qısa qeyd" className={field} />
-      <input type="datetime-local" required value={deadline} onChange={(e) => setDeadline(e.target.value)}
-        aria-label="Deadline" className={field} />
+      <div>
+        <label htmlFor={`${id}-title`} className={labelClass}>Başlıq</label>
+        <input id={`${id}-title`} type="text" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor={`${id}-note`} className={labelClass}>Qısa qeyd / link</label>
+        <textarea id={`${id}-note`} rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor={`${id}-deadline`} className={labelClass}>Son tarix</label>
+        <input id={`${id}-deadline`} type="datetime-local" required value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
+      </div>
       <div className="flex gap-2">
-        <button type="submit" disabled={saving}
-          className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold disabled:opacity-50">
+        <button type="submit" disabled={saving} className={smallPrimaryButtonClass}>
           {saving ? 'Saxlanılır...' : 'Yadda saxla'}
         </button>
-        <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">
+        <button type="button" onClick={onCancel} className={smallSecondaryButtonClass}>
           Ləğv et
         </button>
       </div>

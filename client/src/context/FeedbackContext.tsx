@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, X, XCircle } from 'lucide-react';
+import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '../components/ui';
 
 /**
  * Bütün tətbiq üçün istifadəçiyə geri bildiriş:
@@ -51,10 +52,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const closeDialog = (ok: boolean) => {
-    dialog?.resolve(ok);
-    setDialog(null);
-  };
+  const closeDialog = useCallback(
+    (ok: boolean) => {
+      dialog?.resolve(ok);
+      setDialog(null);
+    },
+    [dialog]
+  );
 
   const value = useMemo(
     () => ({
@@ -74,19 +78,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`flex items-start gap-2 p-3 rounded-lg border shadow-lg text-sm backdrop-blur ${
-              t.kind === 'error'
-                ? 'bg-rose-950/90 border-rose-500/40 text-rose-100'
-                : 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100'
+            className={`flex items-start gap-2.5 p-3 rounded-xl border text-sm shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)] ${
+              t.kind === 'error' ? 'bg-danger-soft border-danger/30 text-danger-ink' : 'bg-surface border-line text-ink'
             }`}
           >
             {t.kind === 'error' ? (
-              <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-400" />
+              <XCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
             ) : (
-              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-primary-ink" aria-hidden />
             )}
             <span className="flex-1">{t.text}</span>
-            <button type="button" onClick={() => dismiss(t.id)} aria-label="Bağla" className="opacity-60 hover:opacity-100">
+            <button type="button" onClick={() => dismiss(t.id)} aria-label="Bağla" className="rounded opacity-70 hover:opacity-100">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -98,6 +100,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Native <dialog>: fokus tələsi, Escape və fokusun geri qaytarılması brauzer tərəfindən təmin olunur */
 function ConfirmDialog({
   title,
   message,
@@ -105,56 +108,45 @@ function ConfirmDialog({
   danger,
   onClose,
 }: ConfirmOptions & { onClose: (ok: boolean) => void }) {
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
+  // Açan elementi render zamanı tuturuq (StrictMode effekti iki dəfə işlədir, o vaxt fokus artıq dialoqdadır)
+  const opener = useRef(document.activeElement as HTMLElement | null);
 
   useEffect(() => {
-    confirmRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    // Dialog DOM-dan silinəndə brauzer fokusu qaytarmır, ona görə özümüz qaytarırıq
+    const target = opener.current;
+    if (ref.current && !ref.current.open) ref.current.showModal();
+    return () => target?.focus();
+  }, []);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4"
+    <dialog
+      ref={ref}
+      aria-labelledby="confirm-title"
+      aria-describedby={message ? 'confirm-message' : undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose(false);
+      }}
       onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}
+      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-12px_rgb(0_0_0/0.35)] backdrop:bg-black/40"
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        className="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
-      >
-        <div className="flex items-start gap-3">
-          {danger && <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-rose-400" />}
-          <div>
-            <h2 id="confirm-title" className="font-semibold text-slate-100">{title}</h2>
-            {message && <p className="mt-1.5 text-sm text-slate-400">{message}</p>}
-          </div>
-        </div>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => onClose(false)}
-            className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200"
-          >
-            Ləğv et
-          </button>
-          <button
-            ref={confirmRef}
-            type="button"
-            onClick={() => onClose(true)}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold ${
-              danger ? 'bg-rose-500 hover:bg-rose-400 text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-            }`}
-          >
-            {confirmText}
-          </button>
+      <div className="flex items-start gap-3">
+        {danger && <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-danger-ink" aria-hidden />}
+        <div>
+          <h2 id="confirm-title" className="font-semibold text-base">{title}</h2>
+          {message && <p id="confirm-message" className="mt-1.5 text-sm text-muted">{message}</p>}
         </div>
       </div>
-    </div>
+      <div className="mt-6 flex justify-end gap-2">
+        <button type="button" onClick={() => onClose(false)} className={secondaryButtonClass}>
+          Ləğv et
+        </button>
+        <button type="button" onClick={() => onClose(true)} className={danger ? dangerButtonClass : primaryButtonClass}>
+          {confirmText}
+        </button>
+      </div>
+    </dialog>
   );
 }
 

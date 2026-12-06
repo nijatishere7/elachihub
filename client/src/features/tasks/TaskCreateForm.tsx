@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
-import { localInputToIso } from '../../utils/datetime';
+import { isoToLocalInput, localInputToIso } from '../../utils/datetime';
+import { hintClass, inputClass, labelClass, panelClass, primaryButtonClass } from '../../components/ui';
 import type { MenteeProgress, TaskType, User } from '../../types';
-
-const fieldClass =
-  'w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-emerald-500';
 
 interface Props {
   user: User;
@@ -43,6 +40,7 @@ export function TaskCreateForm({ user, mentees, onCreated }: Props) {
       setTitle('');
       setShortNote('');
       setDeadline('');
+      setAssignedToId('');
       success('Tapşırıq yaradıldı');
       onCreated();
     } catch (err) {
@@ -53,64 +51,60 @@ export function TaskCreateForm({ user, mentees, onCreated }: Props) {
   };
 
   return (
-    <section className="bg-slate-900 border border-slate-800 rounded-xl p-5 h-fit">
-      <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
-        <Plus className="w-4 h-4 text-emerald-400" />
-        {isMentor ? 'Yeni tapşırıq təyin et' : 'Şəxsi tapşırıq əlavə et'}
+    <section className={`p-5 sm:p-6 ${panelClass}`} aria-labelledby="create-title">
+      <h2 id="create-title" className="text-lg font-semibold mb-4">
+        {isMentor ? 'Yeni tapşırıq' : 'Şəxsi tapşırıq əlavə edin'}
       </h2>
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="task-title" className="block text-xs text-slate-400 mb-1">Tapşırıq başlığı</label>
+          <label htmlFor="task-title" className={labelClass}>Başlıq</label>
           <input id="task-title" type="text" required maxLength={200} value={title}
-            onChange={(e) => setTitle(e.target.value)} placeholder="Məs: Həftəlik hədəf analizini tamamla"
-            className={fieldClass} />
+            onChange={(e) => setTitle(e.target.value)} placeholder="Məs: Həftəlik hədəf analizini tamamlayın"
+            className={inputClass} />
         </div>
 
         <div>
-          <label htmlFor="task-note" className="block text-xs text-slate-400 mb-1">Qısa qeyd / link</label>
+          <label htmlFor="task-note" className={labelClass}>Qısa qeyd / link <span className="font-normal text-muted">(istəyə bağlı)</span></label>
           <textarea id="task-note" rows={2} maxLength={2000} value={shortNote}
-            onChange={(e) => setShortNote(e.target.value)} placeholder="İstəyə bağlı qısa izah..."
-            className={fieldClass} />
+            onChange={(e) => setShortNote(e.target.value)} className={inputClass} />
         </div>
 
         {isMentor && (
           <div>
-            <label htmlFor="task-type" className="block text-xs text-slate-400 mb-1">Kimə aiddir?</label>
+            <label htmlFor="task-type" className={labelClass}>Kimə aiddir?</label>
             <select id="task-type" value={taskType} onChange={(e) => setTaskType(e.target.value as TaskType)}
-              className={fieldClass}>
-              <option value="group">Bütün mentilərimə (Qrup)</option>
-              <option value="private">Yalnız 1 mentiyə (Fərdi)</option>
-              <option value="personal">Özüm üçün (Şəxsi)</option>
+              className={inputClass}>
+              <option value="group">Bütün mentilərimə (qrup)</option>
+              <option value="private">Yalnız bir mentiyə (fərdi)</option>
+              <option value="personal">Özüm üçün (şəxsi)</option>
             </select>
           </div>
         )}
 
         {type === 'private' && (
           <div>
-            <label htmlFor="task-mentee" className="block text-xs text-slate-400 mb-1">Menti seçin</label>
+            <label htmlFor="task-mentee" className={labelClass}>Menti</label>
             <select id="task-mentee" required value={assignedToId} onChange={(e) => setAssignedToId(e.target.value)}
-              className={fieldClass}>
-              <option value="">-- Menti seçin --</option>
+              className={inputClass}>
+              <option value="">Menti seçin</option>
               {mentees.map((m) => (
                 <option key={m.menteeId} value={m.menteeId}>{m.fullName}</option>
               ))}
             </select>
-            {mentees.length === 0 && (
-              <p className="text-xs text-amber-400 mt-1">Hələ təsdiqlənmiş mentiniz yoxdur.</p>
-            )}
+            {mentees.length === 0 && <p className="mt-1.5 text-sm text-accent-ink">Hələ təsdiqlənmiş mentiniz yoxdur.</p>}
           </div>
         )}
 
         <div>
-          <label htmlFor="task-deadline" className="block text-xs text-slate-400 mb-1">Deadline (son tarix)</label>
-          <input id="task-deadline" type="datetime-local" required value={deadline}
-            onChange={(e) => setDeadline(e.target.value)} className={fieldClass} />
+          <label htmlFor="task-deadline" className={labelClass}>Son tarix</label>
+          <input id="task-deadline" type="datetime-local" required value={deadline} min={isoToLocalInput(new Date().toISOString())}
+            onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
+          <p className={`${hintClass} mt-1.5`}>Yerli vaxtınızla.</p>
         </div>
 
-        <button type="submit" disabled={submitting}
-          className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition disabled:opacity-50">
-          {submitting ? 'Əlavə olunur...' : 'Tapşırığı yarat'}
+        <button type="submit" disabled={submitting} className={`w-full ${primaryButtonClass}`}>
+          {submitting ? 'Yaradılır...' : 'Tapşırığı yarat'}
         </button>
       </form>
     </section>

@@ -1,7 +1,7 @@
 import Task from '../models/Task';
 import TaskProgress from '../models/TaskProgress';
 import User from '../models/User';
-import { ensureProgressForNewMentee, ensureProgressRows } from '../services/progress';
+import type { Types } from 'mongoose';
 
 /**
  * Köhnə versiyalardan qalan məlumatları yeni sxemə uyğunlaşdırır. Hər addım təkrar işləsə də zərərsizdir.
@@ -45,15 +45,34 @@ export const runMigrations = async (): Promise<void> => {
     { $unset: { submissionNote: '', mentorFeedback: '' } }
   );
 
-  // 3) Fərdi tapşırıqlar üçün icra sənədi yoxdursa yaradılır
-  const privateTasks = await Task.find({ type: 'private', assignedToId: { $ne: null } }).select('assignedToId');
-  for (const t of privateTasks) {
-    await ensureProgressRows(t._id, [t.assignedToId!]);
+  // 3) Fərdi tapşırıqlar və 4) təsdiqlənmiş mentilərin qrup tapşırıqları üçün icra sənədi yoxdursa yaradılır
+  //    (xatırlatmalar bunlara əsaslanır). Hamısı bir bulkWrite ilə, hər tapşırıq/menti üçün ayrıca sorğu yox.
+  const [privateTasks, groupTasks, mentees] = await Promise.all([
+    Task.find({ type: 'private', assignedToId: { $ne: null } }).select('assignedToId'),
+    Task.find({ type: 'group' }).select('mentorId'),
+    User.find({ role: 'mentee', mentorLinkStatus: 'approved', mentorId: { $ne: null } }).select('mentorId'),
+  ]);
+
+  const groupTasksOf = new Map<string, Types.ObjectId[]>();
+  for (const t of groupTasks) {
+    const key = String(t.mentorId);
+    groupTasksOf.set(key, [...(groupTasksOf.get(key) ?? []), t._id]);
   }
 
-  // 4) Qrup tapşırıqları üçün hər təsdiqlənmiş mentinin icra sənədi olsun (xatırlatmalar bunlara əsaslanır)
-  const mentees = await User.find({ role: 'mentee', mentorLinkStatus: 'approved', mentorId: { $ne: null } }).select('mentorId');
-  for (const m of mentees) {
-    await ensureProgressForNewMentee(m.mentorId!, m._id);
+  const pairs: [Types.ObjectId, Types.ObjectId][] = [
+    ...privateTasks.map((t): [Types.ObjectId, Types.ObjectId] => [t._id, t.assignedToId!]),
+    ...mentees.flatMap((m) => (groupTasksOf.get(String(m.mentorId)) ?? []).map((taskId): [Types.ObjectId, Types.ObjectId] => [taskId, m._id])),
+  ];
+  if (pairs.length > 0) {
+    await TaskProgress.bulkWrite(
+      pairs.map(([taskId, menteeId]) => ({
+        updateOne: {
+          filter: { taskId, menteeId },
+          update: { $setOnInsert: { taskId, menteeId, status: 'todo' as const } },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
   }
 };

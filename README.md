@@ -76,6 +76,7 @@ Yuxarı menyudakı zəngdə görünür (dəqiqədə bir və səhifə dəyişənd
 | İş təhvil verildi | Mentor |
 | İş təsdiqləndi / düzəliş istənildi | Menti |
 | Qoşulma sorğusu / sorğu təsdiqləndi | Mentor / menti |
+| Menti başqa mentora keçdi | Köhnə mentor |
 
 Xatırlatmalar server daxilində 10 dəqiqədən bir yoxlanılır. E-poçt xatırlatmaları hələ yoxdur: bunun üçün e-poçt göndərmə xidməti (məs. Resend, SendGrid və ya Gmail SMTP) hesabı lazımdır.
 
@@ -138,10 +139,10 @@ cd server
 npm test
 ```
 
-API üçün 37 avtomatik test var: icazələr, qrup sərhədləri, kodlar, sessiyalar və məlumat yoxlanışı. Testlər yaddaşdakı müvəqqəti bazada işləyir, real bazaya toxunmur.
+API üçün avtomatik testlər var: icazələr, qrup sərhədləri, kodlar, sessiyalar və məlumat yoxlanışı. Testlər yaddaşdakı müvəqqəti bazada işləyir, real bazaya toxunmur.
 
 ## Production-a çıxarma
 
 1. `server`: `npm run build` sonra `npm start`. `.env`-də `NODE_ENV=production` və `CLIENT_ORIGIN=https://sizin-domen.az` təyin edin. Server proxy arxasındadırsa (Render, Railway, Nginx) `TRUST_PROXY=1` də əlavə edin.
-2. `client`: `.env.production`-da `VITE_API_URL=https://api.sizin-domen.az/api` yazın, sonra `npm run build`. `dist/` qovluğunu statik hostinqə (Vercel, Netlify) yükləyin. `vercel.json` və `public/_redirects` faylları hazırdır: onlar sayəsində `/qrupum` kimi ünvanlarda səhifəni yeniləyəndə 404 çıxmır.
+2. `client`: `.env.production`-da `VITE_API_URL=https://api.sizin-domen.az/api` yazın (və ya hostinqin mühit dəyişənlərində təyin edin; yoxdursa build dayanır), sonra `npm run build`. `dist/` qovluğunu statik hostinqə (Vercel, Netlify) yükləyin. `vercel.json` və `public/_redirects` faylları hazırdır: onlar sayəsində `/qrupum` kimi ünvanlarda səhifəni yeniləyəndə 404 çıxmır.
 3. MongoDB Atlas-da **Network Access** bölməsində yalnız serverin IP ünvanına icazə verin.

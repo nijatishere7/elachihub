@@ -12,7 +12,7 @@ export function LinkifiedText({ text }: { text: string }) {
             href={part}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sky-300 underline underline-offset-2 break-all hover:text-sky-200"
+            className="text-primary-ink underline underline-offset-2 decoration-primary-ink/40 break-all hover:decoration-primary-ink"
           >
             {part}
           </a>

@@ -10,19 +10,20 @@ import type { AppNotification, NotificationList, NotificationType } from '../../
 const POLL_MS = 60_000;
 
 const DOT: Record<NotificationType, string> = {
-  task_assigned: 'bg-sky-400',
-  deadline_changed: 'bg-sky-400',
-  deadline_soon: 'bg-rose-400',
-  task_submitted: 'bg-violet-400',
-  task_approved: 'bg-emerald-400',
-  changes_requested: 'bg-amber-400',
-  join_request: 'bg-amber-400',
-  join_approved: 'bg-emerald-400',
+  task_assigned: 'bg-primary',
+  deadline_changed: 'bg-primary',
+  deadline_soon: 'bg-accent',
+  task_submitted: 'bg-accent',
+  task_approved: 'bg-primary',
+  changes_requested: 'bg-accent',
+  join_request: 'bg-accent',
+  join_approved: 'bg-primary',
+  mentee_left: 'bg-line-strong',
 };
 
 /** Bildirişin aparacağı səhifə */
 const targetOf = (n: AppNotification): string => {
-  if (n.type === 'join_request') return PATHS.group;
+  if (n.type === 'join_request' || n.type === 'mentee_left') return PATHS.group;
   if (n.taskId) return `${PATHS.home}?tapsiriq=${n.taskId}`;
   return PATHS.home;
 };
@@ -102,18 +103,19 @@ export function NotificationBell() {
   const badge = data.unreadCount > 9 ? '9+' : String(data.unreadCount);
 
   return (
-    <div ref={rootRef} className="relative">
+    // Telefonda panel zəngə yox, yapışqan başlığa bağlanır (zəng sağ kənardan uzaqdır, panel ekrandan çıxırdı)
+    <div ref={rootRef} className="sm:relative">
       <button
         type="button"
         onClick={toggle}
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={data.unreadCount > 0 ? `Bildirişlər, ${data.unreadCount} oxunmamış` : 'Bildirişlər'}
-        className="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition"
+        className="relative p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-2 transition-colors"
       >
-        <Bell className="w-4.5 h-4.5" />
+        <Bell className="w-5 h-5" />
         {data.unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center">
+          <span className="nums absolute top-0.5 right-0.5 min-w-4.5 h-4.5 px-1 rounded-full bg-accent text-on-accent text-xs leading-none font-bold inline-flex items-center justify-center ring-2 ring-surface">
             {badge}
           </span>
         )}
@@ -123,38 +125,41 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Bildirişlər"
-          className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] bg-slate-900 border border-slate-700 rounded-xl shadow-2xl shadow-black/40 overflow-hidden z-30"
+          className="absolute top-full inset-x-4 mt-2 sm:inset-x-auto sm:right-0 sm:w-96 bg-surface border border-line rounded-xl shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)] overflow-hidden z-30"
         >
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800">
-            <span className="text-sm font-semibold">Bildirişlər</span>
+          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+            <h2 className="text-sm font-semibold">Bildirişlər</h2>
             {data.unreadCount > 0 && (
               <button
                 type="button"
                 onClick={readAll}
-                className="inline-flex items-center gap-1 text-xs text-emerald-300 hover:text-emerald-200"
+                className="inline-flex items-center gap-1 rounded text-sm font-medium text-primary-ink hover:underline underline-offset-2"
               >
-                <CheckCheck className="w-3.5 h-3.5" /> Hamısını oxunmuş et
+                <CheckCheck className="w-4 h-4" aria-hidden /> Hamısını oxunmuş et
               </button>
             )}
           </div>
 
           {data.items.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-400">Hələ bildiriş yoxdur</p>
+            <p className="px-4 py-8 text-center text-sm text-muted">Hələ bildiriş yoxdur</p>
           ) : (
-            <ul className="max-h-96 overflow-y-auto divide-y divide-slate-800">
+            <ul className="max-h-[28rem] overflow-y-auto divide-y divide-line">
               {data.items.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
                     onClick={() => openItem(n)}
-                    className={`w-full text-left px-3.5 py-2.5 flex gap-2.5 hover:bg-slate-800/70 transition ${
-                      n.read ? 'opacity-60' : ''
+                    className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-surface-2 focus-visible:-outline-offset-2 transition-colors ${
+                      n.read ? '' : 'bg-primary-soft/40'
                     }`}
                   >
-                    <span className={`mt-1.5 w-2 h-2 shrink-0 rounded-full ${n.read ? 'bg-slate-600' : DOT[n.type]}`} />
+                    <span className={`mt-1.5 w-2 h-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : DOT[n.type]}`} aria-hidden />
                     <span className="min-w-0">
-                      <span className="block text-xs text-slate-200 break-words">{n.text}</span>
-                      <span className="block text-[11px] text-slate-500 mt-0.5">{formatRelative(n.createdAt, now)}</span>
+                      <span className={`block text-sm break-words ${n.read ? 'text-muted' : 'text-ink font-medium'}`}>
+                        {!n.read && <span className="sr-only">Oxunmamış: </span>}
+                        {n.text}
+                      </span>
+                      <span className="block text-xs text-muted mt-0.5">{formatRelative(n.createdAt, now)}</span>
                     </span>
                   </button>
                 </li>

@@ -3,6 +3,7 @@ import api, { getErrorMessage } from '../services/api';
 import { useFeedback } from '../context/FeedbackContext';
 import { useLayoutContext } from '../layouts/AppLayout';
 import { MentorPanel } from '../features/mentor/MentorPanel';
+import { hintClass, panelClass } from '../components/ui';
 import type { MenteeProgress } from '../types';
 
 /** Mentorun "Qrupum" səhifəsi: qrup kodu, qoşulma sorğuları, mentilərin irəliləyişi */
@@ -33,37 +34,42 @@ export function GroupPage() {
 
   return (
     <>
+      <h1 className="sr-only">Qrupum</h1>
       <MentorPanel onMembersChanged={onMembersChanged} />
 
-      <section className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <h2 className="text-base font-semibold mb-1">Mentilərin irəliləyişi</h2>
-        <p className="text-xs text-slate-400 mb-4">Qrup və fərdi tapşırıqlar üzrə. Geridə qalanlar yuxarıda göstərilir.</p>
+      <section className={`p-5 sm:p-6 ${panelClass}`} aria-busy={loading}>
+        <h2 className="text-lg font-semibold">Mentilərin irəliləyişi</h2>
+        <p className={`${hintClass} mt-1 mb-4`}>Qrup və fərdi tapşırıqlar üzrə. Geridə qalanlar yuxarıda göstərilir.</p>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-20 rounded-lg bg-slate-800/60 animate-pulse" />)}
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => <div key={i} className="h-12 rounded-lg bg-surface-2 animate-pulse" />)}
           </div>
         ) : sorted.length === 0 ? (
-          <p className="text-sm text-slate-400">Hələ təsdiqlənmiş mentiniz yoxdur. Yuxarıdakı qrup kodunu paylaşın.</p>
+          <p className="text-sm text-muted">Hələ təsdiqlənmiş mentiniz yoxdur. Yuxarıdakı qrup kodunu mentilərinizlə paylaşın.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <ul className="divide-y divide-line">
             {sorted.map((m) => (
-              <div key={m.menteeId} className={`p-3.5 rounded-lg bg-slate-800/70 border ${m.overdueTasks > 0 ? 'border-rose-500/30' : 'border-slate-700/70'}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-sm truncate" title={m.email}>{m.fullName}</span>
-                  <span className="text-xs font-semibold text-emerald-400">{m.completionRate}%</span>
+              <li key={m.menteeId} className="py-3 grid grid-cols-1 sm:grid-cols-[minmax(0,14rem)_1fr_15rem] items-center gap-x-6 gap-y-1.5">
+                <div className="min-w-0">
+                  <div className="font-medium text-sm truncate">{m.fullName}</div>
+                  <div className="text-xs text-muted truncate">{m.email}</div>
                 </div>
-                <div className="w-full h-1.5 bg-slate-700 rounded-full mt-2 overflow-hidden">
-                  <div className="h-full bg-emerald-400" style={{ width: `${m.completionRate}%` }} />
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-2 rounded-full bg-surface-2 overflow-hidden" role="progressbar"
+                    aria-valuenow={m.completionRate} aria-valuemin={0} aria-valuemax={100} aria-label={`${m.fullName}: irəliləyiş`}>
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${m.completionRate}%` }} />
+                  </div>
+                  <span className="nums text-sm font-semibold w-10 text-right">{m.completionRate}%</span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5">
-                  {m.doneTasks} / {m.totalTasks} tapşırıq bitib
-                  {m.awaitingReview > 0 && <span className="text-violet-300"> · {m.awaitingReview} yoxlamada</span>}
-                  {m.overdueTasks > 0 && <span className="text-rose-400"> · {m.overdueTasks} gecikir</span>}
+                <p className="nums text-sm text-muted sm:text-right">
+                  {m.doneTasks} / {m.totalTasks} təsdiqlənib
+                  {m.awaitingReview > 0 && <span className="text-accent-ink font-medium"> · {m.awaitingReview} yoxlamada</span>}
+                  {m.overdueTasks > 0 && <span className="text-danger-ink font-medium"> · {m.overdueTasks} gecikir</span>}
                 </p>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
     </>
