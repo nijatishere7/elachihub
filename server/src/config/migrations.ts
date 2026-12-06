@@ -1,4 +1,4 @@
-import Task from '../models/Task';
+import Task, { groupIncludes } from '../models/Task';
 import TaskProgress from '../models/TaskProgress';
 import User from '../models/User';
 import type { Types } from 'mongoose';
@@ -49,19 +49,23 @@ export const runMigrations = async (): Promise<void> => {
   //    (xatırlatmalar bunlara əsaslanır). Hamısı bir bulkWrite ilə, hər tapşırıq/menti üçün ayrıca sorğu yox.
   const [privateTasks, groupTasks, mentees] = await Promise.all([
     Task.find({ type: 'private', assignedToId: { $ne: null } }).select('assignedToId'),
-    Task.find({ type: 'group' }).select('mentorId'),
+    Task.find({ type: 'group' }).select('mentorId memberIds'),
     User.find({ role: 'mentee', mentorLinkStatus: 'approved', mentorId: { $ne: null } }).select('mentorId'),
   ]);
 
-  const groupTasksOf = new Map<string, Types.ObjectId[]>();
+  const groupTasksOf = new Map<string, typeof groupTasks>();
   for (const t of groupTasks) {
     const key = String(t.mentorId);
-    groupTasksOf.set(key, [...(groupTasksOf.get(key) ?? []), t._id]);
+    groupTasksOf.set(key, [...(groupTasksOf.get(key) ?? []), t]);
   }
 
   const pairs: [Types.ObjectId, Types.ObjectId][] = [
     ...privateTasks.map((t): [Types.ObjectId, Types.ObjectId] => [t._id, t.assignedToId!]),
-    ...mentees.flatMap((m) => (groupTasksOf.get(String(m.mentorId)) ?? []).map((taskId): [Types.ObjectId, Types.ObjectId] => [taskId, m._id])),
+    ...mentees.flatMap((m) =>
+      (groupTasksOf.get(String(m.mentorId)) ?? [])
+        .filter((t) => groupIncludes(t, m._id))
+        .map((t): [Types.ObjectId, Types.ObjectId] => [t._id, m._id])
+    ),
   ];
   if (pairs.length > 0) {
     await TaskProgress.bulkWrite(

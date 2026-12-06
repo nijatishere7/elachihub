@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check, Plus, RotateCcw, X } from 'lucide-react';
 import api from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline } from '../../utils/datetime';
@@ -8,6 +8,8 @@ import type { Assignee, TaskItem } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
 import { LateBadge } from './MenteeProgressPanel';
 import { ProgressHistory } from './ProgressHistory';
+import { CommentThread } from './CommentThread';
+import { useCurrentUser } from '../../context/AuthContext';
 import { STATUS_CLASS, statusLabel, type RunAction } from './taskMeta';
 
 interface Props {
@@ -58,7 +60,11 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
         )
       )}
 
-      <ProgressHistory history={a.history} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <ProgressHistory history={a.history} />
+        <CommentThread taskId={task._id} menteeId={a.mentee._id} menteeName={a.mentee.fullName} viewer="mentor"
+          comments={a.comments ?? []} run={run} />
+      </div>
     </div>
   );
 }
@@ -77,6 +83,10 @@ function ReviewForm({
   const { error } = useFeedback();
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState<Decision | null>(null);
+  const [snippets, saveSnippets] = useSnippets();
+
+  const insert = (snippet: string) => setFeedback((v) => (v.trim() ? `${v.trimEnd()}\n${snippet}` : snippet));
+  const canSave = feedback.trim() !== '' && !snippets.includes(feedback.trim()) && snippets.length < MAX_SNIPPETS;
 
   const send = async (decision: Decision) => {
     if (decision === 'request_changes' && !feedback.trim()) {
@@ -99,6 +109,27 @@ function ReviewForm({
         {menteeName} üçün rəy <span className="font-normal text-muted">(düzəliş istəyəndə məcburidir)</span>
       </label>
       <textarea id={id} rows={2} maxLength={2000} value={feedback} onChange={(e) => setFeedback(e.target.value)} className={inputClass} />
+      {(snippets.length > 0 || canSave) && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Hazır rəylər" role="group">
+          {snippets.map((sn) => (
+            <span key={sn} className="inline-flex max-w-full items-center rounded-full border border-line bg-surface text-xs">
+              <button type="button" onClick={() => insert(sn)} title={sn} className="truncate rounded-l-full py-1 pl-2.5 pr-1 hover:text-primary-ink max-w-[16rem]">
+                {sn}
+              </button>
+              <button type="button" onClick={() => saveSnippets(snippets.filter((x) => x !== sn))} aria-label={`"${sn}" hazır rəyini sil`}
+                className="rounded-r-full p-1.5 text-muted hover:text-danger-ink">
+                <X className="w-3 h-3" aria-hidden />
+              </button>
+            </span>
+          ))}
+          {canSave && (
+            <button type="button" onClick={() => saveSnippets([...snippets, feedback.trim()])}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium text-muted hover:text-primary-ink">
+              <Plus className="w-3 h-3" aria-hidden /> Hazır rəy kimi saxla
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 justify-end">
         <button type="button" disabled={busy !== null} onClick={() => send('request_changes')} className={smallSecondaryButtonClass}>
           <RotateCcw className="w-3.5 h-3.5" aria-hidden />
@@ -111,4 +142,25 @@ function ReviewForm({
       </div>
     </div>
   );
+}
+
+const MAX_SNIPPETS = 12;
+
+/** Mentorun tez-tez yazdığı rəylər: yalnız bu brauzerdə saxlanılır (server tələb etmir) */
+function useSnippets(): [string[], (next: string[]) => void] {
+  const user = useCurrentUser();
+  const key = `elachihub_snippets_${user.id}`;
+  const [list, setList] = useState<string[]>(() => {
+    try {
+      const v: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const save = (next: string[]) => {
+    setList(next);
+    localStorage.setItem(key, JSON.stringify(next));
+  };
+  return [list, save];
 }

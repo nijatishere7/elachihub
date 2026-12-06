@@ -12,15 +12,21 @@ export interface TaskDraft {
   shortNote: string;
   type: TaskType;
   assignedToId: string;
+  memberIds: string[];
 }
 
 interface Props {
   user: User;
   draft?: TaskDraft | null;
-  /** Mentor üçün fərdi tapşırıqda seçiləcək mentilər */
+  /** Mentor üçün fərdi və ya seçilmiş mentilərə veriləcək tapşırıqda siyahı */
   mentees: MenteeProgress[];
   onCreated: () => void;
 }
+
+/** "Kimə aiddir?": qrup tapşırığı bütün qrupa və ya seçilmiş mentilərə verilə bilər */
+type Audience = 'group' | 'chosen' | 'private' | 'personal';
+
+const WEEK_OPTIONS = [2, 3, 4, 6, 8, 10, 12];
 
 export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
   const { success, error } = useFeedback();
@@ -28,16 +34,29 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
 
   const [title, setTitle] = useState(draft?.title ?? '');
   const [shortNote, setShortNote] = useState(draft?.shortNote ?? '');
-  const [taskType, setTaskType] = useState<TaskType>(draft?.type ?? (isMentor ? 'group' : 'personal'));
+  const [audience, setAudience] = useState<Audience>(
+    draft ? (draft.type === 'group' && draft.memberIds.length > 0 ? 'chosen' : draft.type) : isMentor ? 'group' : 'personal'
+  );
   const [assignedToId, setAssignedToId] = useState(draft?.assignedToId ?? '');
+  const [memberIds, setMemberIds] = useState<string[]>(draft?.memberIds ?? []);
   const [deadline, setDeadline] = useState('');
+  const [repeat, setRepeat] = useState(false);
+  const [weeks, setWeeks] = useState(4);
   const [submitting, setSubmitting] = useState(false);
 
-  const type: TaskType = isMentor ? taskType : 'personal';
+  const effective: Audience = isMentor ? audience : 'personal';
+  const type: TaskType = effective === 'chosen' ? 'group' : effective;
+
+  const toggleMember = (id: string) =>
+    setMemberIds((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !deadline) return;
+    if (effective === 'chosen' && memberIds.length === 0) {
+      error('Ən azı bir menti seçin');
+      return;
+    }
     setSubmitting(true);
     try {
       await api.post('/tasks', {
@@ -45,13 +64,17 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         shortNote,
         type,
         assignedToId: type === 'private' ? assignedToId : undefined,
+        memberIds: effective === 'chosen' ? memberIds : undefined,
+        repeatWeeks: repeat ? weeks : undefined,
         deadline: localInputToIso(deadline),
       });
       setTitle('');
       setShortNote('');
       setDeadline('');
       setAssignedToId('');
-      success('Tapşırıq yaradıldı');
+      setMemberIds([]);
+      setRepeat(false);
+      success(repeat ? `${weeks} həftəlik seriya yaradıldı` : 'Tapşırıq yaradıldı');
       onCreated();
     } catch (err) {
       error(getErrorMessage(err, 'Tapşırıq yaradılmadı'));
@@ -84,13 +107,32 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         {isMentor && (
           <div>
             <label htmlFor="task-type" className={labelClass}>Kimə aiddir?</label>
-            <select id="task-type" value={taskType} onChange={(e) => setTaskType(e.target.value as TaskType)}
+            <select id="task-type" value={audience} onChange={(e) => setAudience(e.target.value as Audience)}
               className={inputClass}>
               <option value="group">Bütün mentilərimə (qrup)</option>
+              <option value="chosen">Seçilmiş mentilərə</option>
               <option value="private">Yalnız bir mentiyə (fərdi)</option>
               <option value="personal">Özüm üçün (şəxsi)</option>
             </select>
           </div>
+        )}
+
+        {effective === 'chosen' && (
+          <fieldset>
+            <legend className={labelClass}>
+              Mentilər <span className="nums font-normal text-muted">({memberIds.length} seçilib)</span>
+            </legend>
+            <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-line p-2">
+              {mentees.map((m) => (
+                <label key={m.menteeId} className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm hover:bg-surface-2">
+                  <input type="checkbox" checked={memberIds.includes(m.menteeId)} onChange={() => toggleMember(m.menteeId)}
+                    className="h-4 w-4" />
+                  {m.fullName}
+                </label>
+              ))}
+              {mentees.length === 0 && <p className="px-1.5 py-1 text-sm text-accent-ink">Hələ təsdiqlənmiş mentiniz yoxdur.</p>}
+            </div>
+          </fieldset>
         )}
 
         {type === 'private' && (
@@ -108,14 +150,33 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         )}
 
         <div>
-          <label htmlFor="task-deadline" className={labelClass}>Son tarix</label>
+          <label htmlFor="task-deadline" className={labelClass}>{repeat ? 'İlk son tarix' : 'Son tarix'}</label>
           <input id="task-deadline" type="datetime-local" required value={deadline} min={isoToLocalInput(new Date().toISOString())}
             onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
           <p className={`${hintClass} mt-1.5`}>Yerli vaxtınızla.</p>
         </div>
 
+        <div className="space-y-2">
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} className="h-4 w-4" />
+            Hər həftə təkrarla
+          </label>
+          {repeat && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-6 text-sm">
+              <label htmlFor="task-weeks" className="whitespace-nowrap text-muted">Neçə həftə:</label>
+              <select id="task-weeks" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}
+                className="rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-sm">
+                {WEEK_OPTIONS.map((w) => (
+                  <option key={w} value={w}>{w}</option>
+                ))}
+              </select>
+              <span className="whitespace-nowrap text-muted">ayrıca tapşırıq yaranır</span>
+            </div>
+          )}
+        </div>
+
         <button type="submit" disabled={submitting} className={`w-full ${primaryButtonClass}`}>
-          {submitting ? 'Yaradılır...' : 'Tapşırığı yarat'}
+          {submitting ? 'Yaradılır...' : repeat ? `${weeks} tapşırıq yarat` : 'Tapşırığı yarat'}
         </button>
       </form>
     </section>

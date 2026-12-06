@@ -11,7 +11,8 @@ export type NotificationType =
   | 'join_approved'
   | 'mentee_left'
   | 'join_rejected'
-  | 'removed_from_group';
+  | 'removed_from_group'
+  | 'comment';
 
 export const NOTIFICATION_TYPES: NotificationType[] = [
   'task_assigned',
@@ -25,6 +26,7 @@ export const NOTIFICATION_TYPES: NotificationType[] = [
   'mentee_left',
   'join_rejected',
   'removed_from_group',
+  'comment',
 ];
 
 export interface INotification {

@@ -10,6 +10,13 @@ export interface IHistoryEntry {
   at: Date;
 }
 
+/** Mentor ilə menti arasında tapşırıq üzrə qısa yazışma */
+export interface IComment {
+  by: mongoose.Types.ObjectId;
+  text: string;
+  at: Date;
+}
+
 /** Mentor tapşırığında (qrup və ya fərdi) bir mentinin icrası: status, təhvil, mentor qərarı, tarixçə */
 export interface ITaskProgress {
   taskId: mongoose.Types.ObjectId;
@@ -21,17 +28,28 @@ export interface ITaskProgress {
   reviewedAt: Date | null;
   reminderSentAt: Date | null;
   history: IHistoryEntry[];
+  comments: IComment[];
 }
 
 export type TaskProgressDoc = HydratedDocument<ITaskProgress>;
 
 export const HISTORY_LIMIT = 50;
+export const COMMENT_LIMIT = 100;
 
 const HistorySchema = new Schema<IHistoryEntry>(
   {
     action: { type: String, enum: ['submitted', 'withdrawn', 'approved', 'changes_requested'], required: true },
     note: { type: String, default: '', maxlength: 2000 },
     by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    at: { type: Date, required: true },
+  },
+  { _id: false }
+);
+
+const CommentSchema = new Schema<IComment>(
+  {
+    by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    text: { type: String, required: true, trim: true, maxlength: 1000 },
     at: { type: Date, required: true },
   },
   { _id: false }
@@ -48,6 +66,7 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
     reviewedAt: { type: Date, default: null },
     reminderSentAt: { type: Date, default: null },
     history: { type: [HistorySchema], default: [] },
+    comments: { type: [CommentSchema], default: [] },
   },
   { timestamps: true }
 );

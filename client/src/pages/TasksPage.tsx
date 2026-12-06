@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import api, { getErrorMessage } from '../services/api';
 import { ChevronDown, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '../context/AuthContext';
@@ -16,7 +17,7 @@ const isTaskType = (v: string | null): v is TaskType => v === 'group' || v === '
 
 export function TasksPage() {
   const user = useCurrentUser();
-  const { tasks, menteesProgress, loading, reload } = useTaskData(user.role);
+  const { tasks, menteesProgress, archivedCount, loading, reload } = useTaskData(user.role);
   const now = useNow();
 
   // Seçilmiş filtr URL-də saxlanılır (?nov=group), səhifə yenilənəndə və ya link paylaşılanda itmir
@@ -38,6 +39,17 @@ export function TasksPage() {
     })
     .filter((g) => g.items.length > 0);
 
+  // Arxiv: köhnə tamamlanmış tapşırıqlar yalnız açılanda yüklənir
+  const [archive, setArchive] = useState<TaskItem[] | null>(null);
+  const loadArchive = () =>
+    api
+      .get<TaskItem[]>('/tasks', { params: { arxiv: 1 } })
+      .then(({ data }) => setArchive(data))
+      .catch((err) => error(getErrorMessage(err, 'Arxiv yüklənmədi')));
+  const archiveVisible = (archive ?? []).filter(
+    (t) => (!menteeId || t.assignees?.some((a) => a.mentee._id === menteeId)) && (filter === 'all' || t.type === filter)
+  );
+
   // Tapşırığı kopyalamaq: forma doldurulur, son tarixi mentor özü seçir
   const [draft, setDraft] = useState<TaskDraft | null>(null);
   const duplicate = (task: TaskItem) => {
@@ -47,6 +59,7 @@ export function TasksPage() {
       shortNote: task.shortNote ?? '',
       type: task.type,
       assignedToId: typeof task.assignedToId === 'object' && task.assignedToId ? task.assignedToId._id : '',
+      memberIds: task.memberIds ?? [],
     });
     requestAnimationFrame(() => {
       const el = document.getElementById('task-title') as HTMLInputElement | null;
@@ -77,7 +90,7 @@ export function TasksPage() {
     handledRef.current = focusId;
     const el = document.getElementById(`task-${focusId}`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    else if (!tasks.some((t) => t._id === focusId)) error('Bu tapşırıq artıq mövcud deyil');
+    else if (!tasks.some((t) => t._id === focusId)) error('Tapşırıq siyahıda yoxdur: silinib və ya arxivdədir');
   }, [focusId, readyId, tasks, error]);
 
   useEffect(() => {
@@ -117,7 +130,7 @@ export function TasksPage() {
   return (
     <>
       <h1 className="sr-only">Tapşırıqlar</h1>
-      <StatsCards tasks={tasks} user={user} now={now} />
+      <StatsCards tasks={tasks} user={user} now={now} archivedCount={archivedCount} />
 
       {user.role === 'mentor' && !loading && menteesProgress.length === 0 && (
         <p className="p-3 rounded-lg border border-accent/40 bg-accent-soft text-sm text-accent-ink">
@@ -205,6 +218,25 @@ export function TasksPage() {
                 )
               )}
             </div>
+          )}
+
+          {!loading && archivedCount > 0 && (
+            <details className="group" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
+                Arxiv <span className="nums font-normal">({archivedCount})</span>
+                <span className="font-normal">· 14 gündən köhnə tamamlanmışlar</span>
+              </summary>
+              <div className="mt-3 space-y-3" aria-busy={archive === null}>
+                {archive === null ? (
+                  <div className={`h-20 animate-pulse ${panelClass}`} />
+                ) : archiveVisible.length === 0 ? (
+                  <p className="text-sm text-muted">Bu filtrə uyğun arxiv tapşırığı yoxdur.</p>
+                ) : (
+                  archiveVisible.map(renderCard)
+                )}
+              </div>
+            </details>
           )}
         </section>
 

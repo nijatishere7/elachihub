@@ -44,9 +44,13 @@ Mentor ── paneldə mentini təsdiqləyir → menti tapşırıqları görür
 
 | Tapşırıq növü | Kim yaradır | Kim görür |
 |---|---|---|
-| **Qrup** | Mentor | Mentorun bütün təsdiqlənmiş mentiləri. Hər mentinin statusu ayrıca izlənir |
+| **Qrup** | Mentor | Mentorun bütün təsdiqlənmiş mentiləri və ya yalnız seçilmiş mentilər. Hər mentinin statusu ayrıca izlənir |
 | **Fərdi** | Mentor | Yalnız seçilmiş bir menti |
 | **Şəxsi** | Hər kəs | Yalnız yaradan şəxs |
+
+- **Həftəlik seriya:** "Hər həftə təkrarla" ilə 2–12 ayrıca tapşırıq yaranır, son tarixləri 7 gün ara ilə ("Başlıq (1/4)"…). Mentilər bir bildiriş alır.
+- **Arxiv:** tamamlanmış və son tarixindən 14 gün keçmiş tapşırıqlar əsas siyahıdan çıxır, "Arxiv" bölməsində açılır.
+- **Mobil:** sayt telefona "Əsas ekrana əlavə et" ilə tətbiq kimi qoyula bilər (manifest).
 
 ### Təhvil və yoxlama
 
@@ -64,6 +68,8 @@ Görüləcək → İcradadır → Təhvil ver (link/qeyd məcburidir) → Yoxlam
 - Deadline keçdikdən sonra verilən təhvil "gecikmə ilə" qeyd olunur.
 - Hər təhvil, geri götürmə və mentor qərarı tarixçədə saxlanılır (son 50 qeyd).
 - Şəxsi tapşırıqlarda status sərbəst dəyişir.
+- Hər tapşırıqda mentor və menti arasında şərh yazışması var (son 100 şərh); qarşı tərəf bildiriş alır.
+- Mentor tez-tez yazdığı rəyləri "Hazır rəy" kimi saxlaya bilər (yalnız həmin brauzerdə, 12-yə qədər).
 
 ### Bildirişlər
 
@@ -74,12 +80,13 @@ Yuxarı menyudakı zəngdə görünür (dəqiqədə bir və səhifə dəyişənd
 | Yeni tapşırıq, deadline dəyişdi | Menti |
 | Deadline-a 24 saatdan az qaldı (bir dəfə; deadline dəyişərsə yenidən) | Hələ təhvil verməmiş menti, şəxsi tapşırıqda sahibi |
 | İş təhvil verildi | Mentor |
+| Yeni şərh | Mentor və ya menti (qarşı tərəf) |
 | İş təsdiqləndi / düzəliş istənildi | Menti |
 | Qoşulma sorğusu / sorğu təsdiqləndi | Mentor / menti |
 | Menti başqa mentora keçdi | Köhnə mentor |
 | Qoşulma sorğusu rədd edildi / qrupdan çıxarıldı | Menti (gözləmə səhifəsində görünür) |
 
-Xatırlatmalar server daxilində 10 dəqiqədən bir yoxlanılır. E-poçt xatırlatmaları hələ yoxdur: bunun üçün e-poçt göndərmə xidməti (məs. Resend, SendGrid və ya Gmail SMTP) hesabı lazımdır.
+Xatırlatmalar server daxilində 10 dəqiqədən bir yoxlanılır. E-poçt xatırlatmaları hələ yoxdur: bunun üçün e-poçt göndərmə xidməti (məs. Resend, SendGrid və ya Gmail SMTP) hesabı lazımdır. Telefon (push) bildirişləri də xarici push xidməti tələb etdiyi üçün hələ yoxdur.
 
 ### Təhlükəsizlik
 

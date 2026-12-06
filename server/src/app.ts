@@ -25,7 +25,7 @@ export const createApp = () => {
 
   app.set('trust proxy', env.trustProxy);
   app.use(helmet());
-  app.use(cors({ origin: env.clientOrigins }));
+  app.use(cors({ origin: env.clientOrigins, exposedHeaders: ['X-Archived-Count'] }));
   app.use(express.json({ limit: '50kb' }));
 
   // Brute-force qorunması: giriş/qeydiyyat/kod daxil etmə üçün sərt limit

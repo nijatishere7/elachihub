@@ -122,6 +122,9 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <TypeBadge type={task.type} />
                 {user.role === 'mentor' && assignee && <span className="text-xs text-muted">→ {assignee.fullName}</span>}
+                {user.role === 'mentor' && (task.memberIds?.length ?? 0) > 0 && (
+                  <span className="text-xs text-muted">→ <span className="nums">{task.memberIds!.length}</span> seçilmiş menti</span>
+                )}
               </div>
               <h3
                 id={`task-title-${task._id}`}

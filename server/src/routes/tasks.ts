@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Types } from 'mongoose';
-import Task, { OPEN_STATUSES, TASK_TYPES, type TaskDoc } from '../models/Task';
-import TaskProgress, { HISTORY_LIMIT, type HistoryAction } from '../models/TaskProgress';
+import Task, { OPEN_STATUSES, TASK_TYPES, groupIncludes, groupMemberFilter, type TaskDoc } from '../models/Task';
+import TaskProgress, { COMMENT_LIMIT, HISTORY_LIMIT, type HistoryAction } from '../models/TaskProgress';
 import Notification from '../models/Notification';
 import User, { approvedMentorId, findApprovedMentees, type UserDoc } from '../models/User';
 import { protect, requirePasswordChanged, currentUser, type AuthRequest } from '../middleware/auth';
@@ -42,6 +42,10 @@ const createSchema = z.object({
   type: z.enum(TASK_TYPES, { message: 'Yanlış tapşırıq növü' }),
   deadline: deadlineSchema,
   assignedToId: objectId.optional(),
+  // Qrup tapşırığı yalnız bu mentilərə (boş və ya yoxdursa bütün qrupa)
+  memberIds: z.array(objectId).max(200).optional(),
+  // Həftəlik seriya: ümumi say (2-12), birincisi göstərilən son tarixdə
+  repeatWeeks: z.number().int().min(2, { message: 'Seriya ən azı 2 həftə olmalıdır' }).max(12, { message: 'Seriya ən çox 12 həftə ola bilər' }).optional(),
 });
 
 const updateSchema = z.object({
@@ -59,6 +63,11 @@ const submitSchema = z.object({
   submissionNote: noteSchema.min(1, { message: 'Təhvil qeydi yazın: gördüyünüz iş haqqında qısa izah və ya link' }),
 });
 
+const commentSchema = z.object({
+  text: z.string({ message: 'Şərh yazın' }).trim().min(1, { message: 'Şərh yazın' }).max(1000, { message: 'Şərh ən çox 1000 simvol ola bilər' }),
+  menteeId: objectId.optional(),
+});
+
 const reviewSchema = z
   .object({
     menteeId: objectId.optional(),
@@ -72,6 +81,8 @@ const reviewSchema = z
 // ---------- Köməkçi funksiyalar ----------
 
 const NOT_FOUND = 'Tapşırıq tapılmadı';
+const WEEK_MS = 7 * 24 * 3600_000;
+const ARCHIVE_AFTER_MS = 14 * 24 * 3600_000;
 const STATE_CHANGED = 'Tapşırığın vəziyyəti bu arada dəyişib. Səhifəni yeniləyib yenidən cəhd edin';
 
 const loadTask = async (rawId: unknown): Promise<TaskDoc> => {
@@ -86,7 +97,7 @@ const sameId = (a: unknown, b: unknown): boolean => a != null && b != null && St
 const isAssignedMentee = (user: UserDoc, task: TaskDoc): boolean => {
   const mentorId = approvedMentorId(user);
   if (!mentorId || !sameId(task.mentorId, mentorId)) return false;
-  if (task.type === 'group') return true;
+  if (task.type === 'group') return groupIncludes(task, user._id);
   if (task.type === 'private') return sameId(task.assignedToId, user._id);
   return false;
 };
@@ -129,56 +140,81 @@ router.post('/', async (req: AuthRequest, res) => {
     throw new HttpError(400, 'Son tarix keçmiş tarix ola bilməz');
   }
 
-  const base = { title: data.title, shortNote: data.shortNote, creatorId: user._id, deadline: data.deadline };
+  // Kimə aiddir: şəxsi (heç kim), qrup (bütün qrup və ya seçilmişlər), fərdi (bir menti)
+  let fields: Record<string, unknown> = { type: 'personal' };
+  let recipients: unknown[] = [];
+  let notice = (title: string) => title;
 
-  if (data.type === 'personal') {
-    const task = await Task.create({ ...base, type: 'personal' });
-    res.status(201).json(taskJson(task));
-    return;
+  if (data.type !== 'personal') {
+    if (user.role !== 'mentor') {
+      throw new HttpError(403, 'Qrup və fərdi tapşırıq yaratmaq yalnız mentorlar üçündür');
+    }
+    if (data.type === 'group') {
+      const mentees = await findApprovedMentees(user._id);
+      const memberIds = [...new Set(data.memberIds ?? [])];
+      if (memberIds.some((id) => !mentees.some((m) => sameId(m._id, id)))) {
+        throw new HttpError(400, 'Seçilənlərdən biri sizin təsdiqlənmiş mentiniz deyil');
+      }
+      // Bütün qrup seçilibsə, siyahı saxlanmır: sonradan qoşulanlar da tapşırığı alsın
+      const subset = memberIds.length > 0 && memberIds.length < mentees.length ? memberIds : [];
+      fields = { type: 'group', mentorId: user._id, memberIds: subset };
+      recipients = subset.length > 0 ? subset : mentees.map((m) => m._id);
+      notice = (title) => `Yeni qrup tapşırığı: ${title}`;
+    } else {
+      if (!data.assignedToId) {
+        throw new HttpError(400, 'Fərdi tapşırıq üçün menti seçilməlidir');
+      }
+      const mentee = await User.exists({ _id: data.assignedToId, role: 'mentee', mentorId: user._id, mentorLinkStatus: 'approved' });
+      if (!mentee) {
+        throw new HttpError(400, 'Seçilən istifadəçi sizin təsdiqlənmiş mentiniz deyil');
+      }
+      fields = { type: 'private', mentorId: user._id, assignedToId: data.assignedToId };
+      recipients = [data.assignedToId];
+      notice = (title) => `Sizə fərdi tapşırıq verildi: ${title}`;
+    }
   }
 
-  if (user.role !== 'mentor') {
-    throw new HttpError(403, 'Qrup və fərdi tapşırıq yaratmaq yalnız mentorlar üçündür');
+  // Həftəlik seriya: eyni tapşırıq N dəfə, hər biri bir həftə sonra; başlığa sıra nömrəsi əlavə olunur
+  const count = data.repeatWeeks ?? 1;
+  const created: TaskDoc[] = [];
+  for (let i = 0; i < count; i++) {
+    const title = count > 1 ? `${data.title.slice(0, 190)} (${i + 1}/${count})` : data.title;
+    const deadline = new Date(data.deadline.getTime() + i * WEEK_MS);
+    created.push(await Task.create({ ...fields, title, shortNote: data.shortNote, creatorId: user._id, deadline }));
   }
 
-  if (data.type === 'group') {
-    const task = await Task.create({ ...base, type: 'group', mentorId: user._id });
-    const mentees = await findApprovedMentees(user._id);
-    const ids = mentees.map((m) => m._id);
-    await ensureProgressRows(task._id, ids);
-    await notify(ids, 'task_assigned', `Yeni qrup tapşırığı: ${quote(task.title)}`, task._id);
-    res.status(201).json(taskJson(task));
-    return;
-  }
+  for (const task of created) await ensureProgressRows(task._id, recipients as string[]);
+  // Seriyada bir bildiriş kifayətdir, hər həftə üçün ayrıca yox
+  const first = created[0];
+  const label = count > 1 ? `${quote(data.title)} (${count} həftəlik seriya)` : quote(first.title);
+  await notify(recipients as string[], 'task_assigned', notice(label), first._id);
 
-  if (!data.assignedToId) {
-    throw new HttpError(400, 'Fərdi tapşırıq üçün menti seçilməlidir');
-  }
-  const mentee = await User.exists({
-    _id: data.assignedToId,
-    role: 'mentee',
-    mentorId: user._id,
-    mentorLinkStatus: 'approved',
-  });
-  if (!mentee) {
-    throw new HttpError(400, 'Seçilən istifadəçi sizin təsdiqlənmiş mentiniz deyil');
-  }
-
-  const task = await Task.create({ ...base, type: 'private', mentorId: user._id, assignedToId: data.assignedToId });
-  await ensureProgressRows(task._id, [data.assignedToId]);
-  await notify([data.assignedToId], 'task_assigned', `Sizə fərdi tapşırıq verildi: ${quote(task.title)}`, task._id);
-  res.status(201).json(taskJson(task));
+  res.status(201).json(count > 1 ? created.map(taskJson) : taskJson(first));
 });
 
 // 2. İstifadəçinin görə biləcəyi tapşırıqlar
 router.get('/', async (req: AuthRequest, res) => {
   const user = currentUser(req);
+  // Arxiv: bitmiş və son tarixindən 14 gün keçmiş tapşırıqlar əsas siyahıya gəlmir, ?arxiv=1 ilə ayrıca yüklənir
+  const wantArchive = req.query.arxiv === '1';
+  const cutoff = Date.now() - ARCHIVE_AFTER_MS;
+  const send = (items: { deadline: Date; status: string; myProgress?: { status: string }; assignees?: { status: string }[] }[]) => {
+    const isArchived = (t: (typeof items)[number]) => {
+      if (t.deadline.getTime() > cutoff) return false;
+      if (t.myProgress) return t.myProgress.status === 'done';
+      if (t.assignees) return t.assignees.length > 0 && t.assignees.every((a) => a.status === 'done');
+      return t.status === 'done';
+    };
+    const archived = items.filter(isArchived);
+    res.set('X-Archived-Count', String(archived.length));
+    res.json(wantArchive ? archived : items.filter((t) => !isArchived(t)));
+  };
 
   if (user.role === 'mentee') {
     const mentorId = approvedMentorId(user);
     const conditions: Record<string, unknown>[] = [{ type: 'personal', creatorId: user._id }];
     if (mentorId) {
-      conditions.push({ type: 'group', mentorId }, { type: 'private', mentorId, assignedToId: user._id });
+      conditions.push({ type: 'group', mentorId, ...groupMemberFilter(user._id) }, { type: 'private', mentorId, assignedToId: user._id });
     }
 
     const tasks = await Task.find({ $or: conditions }).sort({ deadline: 1 });
@@ -188,11 +224,11 @@ router.get('/', async (req: AuthRequest, res) => {
     });
     const byTask = new Map(progress.map((p) => [p.taskId.toString(), p]));
 
-    res.json(
+    send(
       tasks.map((t) =>
         t.type === 'personal'
-          ? taskJson(t)
-          : { ...taskJson(t), myProgress: serializeProgress(byTask.get(t._id.toString()), t.deadline) }
+          ? { ...taskJson(t), deadline: t.deadline, status: t.status }
+          : { ...taskJson(t), deadline: t.deadline, status: t.status, myProgress: serializeProgress(byTask.get(t._id.toString()), t.deadline) }
       )
     );
     return;
@@ -215,13 +251,14 @@ router.get('/', async (req: AuthRequest, res) => {
     email: m.email,
   });
 
-  res.json(
+  send(
     tasks.map((t) => {
-      const { reminderSentAt: _r, __v: _v, ...obj } = t.toObject() as unknown as Record<string, unknown>;
+      const { reminderSentAt: _r, __v: _v, ...rest } = t.toObject() as unknown as Record<string, unknown>;
+      const obj = { ...rest, deadline: t.deadline, status: t.status };
       if (t.type === 'personal') return obj;
 
       // Qrupda: cari təsdiqlənmiş mentilər (sonradan qoşulanlar da daxil). Fərdidə: təyin olunan menti.
-      const people = t.type === 'group' ? mentees : t.assignedToId ? [t.assignedToId] : [];
+      const people = t.type === 'group' ? mentees.filter((m) => groupIncludes(t, m._id)) : t.assignedToId ? [t.assignedToId] : [];
       return {
         ...obj,
         assignees: people.map((m) => ({
@@ -402,6 +439,7 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
 
   const mentee = await User.findOne({ _id: menteeId, role: 'mentee', mentorId: user._id, mentorLinkStatus: 'approved' });
   if (!mentee) throw new HttpError(400, 'Seçilən istifadəçi sizin mentiniz deyil');
+  if (task.type === 'group' && !groupIncludes(task, mentee._id)) throw new HttpError(400, 'Bu tapşırıq həmin mentiyə aid deyil');
 
   const progress = await progressFor(task._id, mentee._id);
   if (progress.status === 'done') {
@@ -433,6 +471,46 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
   );
 
   res.json({ taskId: task._id, menteeId: mentee._id.toString(), progress: serializeProgress(updated, task.deadline) });
+});
+
+// 7b. Şərh: menti öz icrasına, mentor seçilmiş mentinin icrasına yazır; qarşı tərəf bildiriş alır
+router.post('/:id/comments', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { text, menteeId: rawMenteeId } = parse(commentSchema, req.body);
+  const task = await loadTask(req.params.id);
+  ensureVisible(user, task);
+  if (task.type === 'personal') throw new HttpError(400, 'Şəxsi tapşırığa şərh yazılmır');
+
+  let menteeId: unknown;
+  let recipient: unknown;
+  if (isTaskMentor(user, task)) {
+    menteeId = rawMenteeId ?? (task.type === 'private' ? task.assignedToId : undefined);
+    if (!menteeId) throw new HttpError(400, 'Menti seçilməlidir');
+    const mentee = await User.findOne({ _id: menteeId, role: 'mentee', mentorId: user._id, mentorLinkStatus: 'approved' });
+    const assigned = task.type === 'group' ? !!mentee && groupIncludes(task, mentee._id) : sameId(task.assignedToId, menteeId);
+    if (!mentee || !assigned) throw new HttpError(400, 'Bu tapşırıq həmin mentiyə aid deyil');
+    recipient = mentee._id;
+  } else if (isAssignedMentee(user, task)) {
+    menteeId = user._id;
+    recipient = task.mentorId;
+  } else {
+    throw new HttpError(403, 'Bu tapşırığa şərh yaza bilməzsiniz');
+  }
+
+  await progressFor(task._id, menteeId);
+  const updated = await TaskProgress.findOneAndUpdate(
+    { taskId: task._id, menteeId },
+    { $push: { comments: { $each: [{ by: user._id, text, at: new Date() }], $slice: -COMMENT_LIMIT } } },
+    { new: true }
+  );
+
+  await notify(
+    [recipient as string],
+    'comment',
+    `${user.fullName} ${quote(task.title)} tapşırığına şərh yazdı: ${text.length > 80 ? `${text.slice(0, 77)}...` : text}`,
+    task._id
+  );
+  res.status(201).json(serializeProgress(updated, task.deadline));
 });
 
 // 8. Tapşırığı sil (yalnız yaradan şəxs)

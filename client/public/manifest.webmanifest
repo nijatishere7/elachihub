@@ -1,0 +1,11 @@
+{
+  "name": "ƏlaçıHub — Mentor-Menti Platforması",
+  "short_name": "ƏlaçıHub",
+  "lang": "az",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f4",
+  "theme_color": "#1e4d38",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
