@@ -29,6 +29,8 @@ export interface ITask {
   creatorId: mongoose.Types.ObjectId;
   mentorId: mongoose.Types.ObjectId | null;
   assignedToId: mongoose.Types.ObjectId | null;
+  // Qrup tapşırığı: boşdursa bütün qrupa, doludursa yalnız seçilmiş mentilərə aiddir
+  memberIds: mongoose.Types.ObjectId[];
   deadline: Date;
   // Yalnız şəxsi tapşırıqlar üçün
   status: TaskStatus;
@@ -45,6 +47,7 @@ const TaskSchema = new Schema<ITask>(
     creatorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     mentorId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     assignedToId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    memberIds: { type: [Schema.Types.ObjectId], ref: 'User', default: [] },
     deadline: { type: Date, required: true },
     status: { type: String, enum: TASK_STATUSES, default: 'todo' },
     reminderSentAt: { type: Date, default: null },
@@ -58,3 +61,12 @@ TaskSchema.index({ assignedToId: 1, type: 1 });
 TaskSchema.index({ deadline: 1 });
 
 export default mongoose.model<ITask>('Task', TaskSchema);
+
+/** Qrup tapşırığı bu mentiyə aiddirmi (boş siyahı = bütün qrup) */
+export const groupIncludes = (task: { memberIds?: mongoose.Types.ObjectId[] | null }, menteeId: unknown): boolean =>
+  !task.memberIds?.length || task.memberIds.some((id) => String(id) === String(menteeId));
+
+/** Mongo filtri: bütün qrupa aid olan və ya menti seçilmişlər arasında olan qrup tapşırıqları */
+export const groupMemberFilter = (menteeId: unknown) => ({
+  $or: [{ 'memberIds.0': { $exists: false } }, { memberIds: menteeId }],
+});

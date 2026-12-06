@@ -22,7 +22,7 @@ let mongo: MongoMemoryServer;
 let server: Server;
 let base = '';
 
-type Res = { status: number; body: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Res = { status: number; body: any; headers: Headers }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const api = async (method: string, path: string, body?: unknown, token?: string): Promise<Res> => {
   const res = await fetch(`${base}/api${path}`, {
@@ -34,7 +34,7 @@ const api = async (method: string, path: string, body?: unknown, token?: string)
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   });
   const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : null };
+  return { status: res.status, body: text ? JSON.parse(text) : null, headers: res.headers };
 };
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
@@ -651,5 +651,114 @@ describe('Koordinator və mentor alətləri (rədd/çıxarma bildirişi, menti d
     await User.updateOne({ _id: s.mc.user.id }, { $set: { deactivatedAt: new Date() } });
     const join = await api('POST', '/auth/join-mentor', { code: s.mc.user.inviteCode }, s.ca.token);
     assert.equal(join.status, 400);
+  });
+});
+
+describe('Seçilmiş mentilər, həftəlik seriya, şərhlər, arxiv', () => {
+  const notes = async (token: string) =>
+    (await api('GET', '/notifications', undefined, token)).body.items as { type: string; taskId?: string }[];
+  const ids = (r: Res) => (r.body as { _id: string }[]).map((t) => t._id);
+
+  test('hazırlıq: mentor və 3 təsdiqlənmiş menti', async () => {
+    const mentor = await register('Mentor Ne', 'mentor', await createInvite('Mentor Ne'));
+    s.mn = mentor.body;
+    for (const key of ['na', 'nb', 'nc'] as const) {
+      s[key] = (await register(`Menti ${key.toUpperCase()}y`, 'mentee', mentor.body.user.inviteCode)).body;
+      const r = await api('POST', `/mentor/mentees/${s[key].user.id}/approve`, undefined, s.mn.token);
+      assert.equal(r.status, 200);
+    }
+  });
+
+  test('qrup tapşırığı yalnız seçilmiş mentilərə görünür', async () => {
+    const t = await api('POST', '/tasks',
+      { title: 'Seçilmiş iş', type: 'group', memberIds: [s.na.user.id, s.nb.user.id], deadline: inHours(30) }, s.mn.token);
+    assert.equal(t.status, 201);
+    assert.equal(t.body.memberIds.length, 2);
+    s.sub = t.body;
+
+    assert.ok(ids(await api('GET', '/tasks', undefined, s.na.token)).includes(t.body._id));
+    assert.ok(!ids(await api('GET', '/tasks', undefined, s.nc.token)).includes(t.body._id));
+
+    const mine = await api('GET', '/tasks', undefined, s.mn.token);
+    const people = mine.body.find((x: { _id: string }) => x._id === t.body._id).assignees.map((a: { mentee: { _id: string } }) => a.mentee._id);
+    assert.deepEqual(people.sort(), [s.na.user.id, s.nb.user.id].sort());
+
+    assert.ok((await notes(s.na.token)).some((n) => n.type === 'task_assigned'));
+    assert.ok(!(await notes(s.nc.token)).some((n) => n.taskId === t.body._id));
+  });
+
+  test('seçilməmiş menti təhvil verə bilmir, mentor onu yoxlaya bilmir', async () => {
+    const r = await api('POST', `/tasks/${s.sub._id}/submit`, { submissionNote: 'link' }, s.nc.token);
+    assert.ok(r.status === 403 || r.status === 404);
+    const rv = await api('POST', `/tasks/${s.sub._id}/review`, { menteeId: s.nc.user.id, decision: 'approve' }, s.mn.token);
+    assert.ok(rv.status >= 400);
+  });
+
+  test('irəliləyiş hesabatı seçilməmiş mentiyə tapşırığı saymır', async () => {
+    const r = await api('GET', '/tasks/mentees-progress', undefined, s.mn.token);
+    const by = (id: string) => r.body.find((m: { menteeId: string }) => m.menteeId === id);
+    assert.equal(by(s.nc.user.id).totalTasks + 1, by(s.na.user.id).totalTasks);
+  });
+
+  test('başqasının mentisi və ya bütün qrup seçiləndə düzgün işləyir', async () => {
+    const bad = await api('POST', '/tasks', { title: 'X', type: 'group', memberIds: [s.mc.user.id], deadline: inHours(30) }, s.mn.token);
+    assert.equal(bad.status, 400);
+    const all = await api('POST', '/tasks',
+      { title: 'Hamıya', type: 'group', memberIds: [s.na.user.id, s.nb.user.id, s.nc.user.id], deadline: inHours(30) }, s.mn.token);
+    assert.equal(all.status, 201);
+    assert.deepEqual(all.body.memberIds, []);
+  });
+
+  test('həftəlik seriya N tapşırıq yaradır, bir bildiriş göndərir', async () => {
+    const before = (await notes(s.nc.token)).length;
+    const r = await api('POST', '/tasks', { title: 'Hesabat', type: 'group', repeatWeeks: 3, deadline: inHours(30) }, s.mn.token);
+    assert.equal(r.status, 201);
+    assert.equal(r.body.length, 3);
+    assert.deepEqual(r.body.map((t: { title: string }) => t.title), ['Hesabat (1/3)', 'Hesabat (2/3)', 'Hesabat (3/3)']);
+    const gap = new Date(r.body[1].deadline).getTime() - new Date(r.body[0].deadline).getTime();
+    assert.equal(gap, 7 * 24 * 3600_000);
+    assert.equal((await notes(s.nc.token)).length, before + 1);
+    const bad = await api('POST', '/tasks', { title: 'X', type: 'group', repeatWeeks: 20, deadline: inHours(30) }, s.mn.token);
+    assert.equal(bad.status, 400);
+  });
+
+  test('menti şərh yazır, mentor bildiriş alır və cavab verir', async () => {
+    const c = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Sualım var' }, s.na.token);
+    assert.equal(c.status, 201);
+    assert.equal(c.body.comments.length, 1);
+    assert.equal(c.body.comments[0].fromMentee, true);
+    assert.ok((await notes(s.mn.token)).some((n) => n.type === 'comment'));
+
+    const noTarget = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Cavab' }, s.mn.token);
+    assert.equal(noTarget.status, 400);
+    const reply = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Cavab', menteeId: s.na.user.id }, s.mn.token);
+    assert.equal(reply.status, 201);
+    assert.equal(reply.body.comments.length, 2);
+    assert.equal(reply.body.comments[1].fromMentee, false);
+    assert.ok((await notes(s.na.token)).some((n) => n.type === 'comment'));
+
+    const mine = await api('GET', '/tasks', undefined, s.na.token);
+    assert.equal(mine.body.find((x: { _id: string }) => x._id === s.sub._id).myProgress.comments.length, 2);
+  });
+
+  test('tapşırığa aid olmayan menti şərh yaza bilmir; boş şərh rədd edilir', async () => {
+    const r = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Salam' }, s.nc.token);
+    assert.ok(r.status === 403 || r.status === 404);
+    const m = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Salam', menteeId: s.nc.user.id }, s.mn.token);
+    assert.ok(m.status >= 400);
+    const empty = await api('POST', `/tasks/${s.sub._id}/comments`, { text: '  ' }, s.na.token);
+    assert.equal(empty.status, 400);
+  });
+
+  test('14 gündən köhnə tamamlanmış tapşırıq arxivə düşür', async () => {
+    const p = await api('POST', '/tasks', { title: 'Köhnə iş', type: 'personal', deadline: inHours(30) }, s.na.token);
+    await api('PATCH', `/tasks/${p.body._id}/status`, { status: 'done' }, s.na.token);
+    await Task.updateOne({ _id: p.body._id }, { $set: { deadline: new Date(Date.now() - 20 * 24 * 3600_000) } });
+
+    const list = await api('GET', '/tasks', undefined, s.na.token);
+    assert.ok(!ids(list).includes(p.body._id));
+    assert.equal(list.headers.get('x-archived-count'), '1');
+    const arch = await api('GET', '/tasks?arxiv=1', undefined, s.na.token);
+    assert.deepEqual(ids(arch), [p.body._id]);
   });
 });

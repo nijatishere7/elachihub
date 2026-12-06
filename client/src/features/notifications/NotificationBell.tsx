@@ -21,6 +21,7 @@ const DOT: Record<NotificationType, string> = {
   mentee_left: 'bg-line-strong',
   join_rejected: 'bg-line-strong',
   removed_from_group: 'bg-line-strong',
+  comment: 'bg-primary',
 };
 
 /** Bildirişin aparacağı səhifə */

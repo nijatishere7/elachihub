@@ -40,6 +40,13 @@ export interface Progress {
   reviewedAt: string | null;
   isLate: boolean;
   history: HistoryEntry[];
+  comments: Comment[];
+}
+
+export interface Comment {
+  fromMentee: boolean;
+  text: string;
+  at: string;
 }
 
 export interface Person {
@@ -60,6 +67,8 @@ export interface TaskItem {
   creatorId: string;
   mentorId?: string | null;
   assignedToId?: string | Person | null;
+  /** Qrup tapşırığı: boşdursa bütün qrupa, doludursa yalnız bu mentilərə */
+  memberIds?: string[];
   deadline: string;
   /** Yalnız şəxsi tapşırıqlar üçün mənalıdır */
   status: TaskStatus;
@@ -103,7 +112,8 @@ export type NotificationType =
   | 'join_approved'
   | 'mentee_left'
   | 'join_rejected'
-  | 'removed_from_group';
+  | 'removed_from_group'
+  | 'comment';
 
 export interface AppNotification {
   id: string;

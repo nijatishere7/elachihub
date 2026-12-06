@@ -6,6 +6,7 @@ import { inputClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '
 import type { Progress, TaskItem } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
 import { ProgressHistory } from './ProgressHistory';
+import { CommentThread } from './CommentThread';
 import type { RunAction } from './taskMeta';
 
 interface Props {
@@ -84,7 +85,10 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
         />
       )}
 
-      <ProgressHistory history={progress.history} />
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <ProgressHistory history={progress.history} />
+        <CommentThread taskId={task._id} menteeName="" viewer="mentee" comments={progress.comments ?? []} run={run} />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import Task, { OPEN_STATUSES, type TaskStatus } from '../models/Task';
+import Task, { OPEN_STATUSES, groupIncludes, type TaskStatus } from '../models/Task';
 import { findApprovedMentees } from '../models/User';
 import TaskProgress, { type ITaskProgress } from '../models/TaskProgress';
 
@@ -22,7 +22,8 @@ export const ensureProgressRows = async (taskId: Id, menteeIds: Id[]): Promise<v
 
 /** Yeni təsdiqlənmiş menti üçün mentorun mövcud qrup tapşırıqlarına icra sənədləri yaradır */
 export const ensureProgressForNewMentee = async (mentorId: Id, menteeId: Id): Promise<void> => {
-  const groupTasks = await Task.find({ type: 'group', mentorId }).select('_id');
+  // Yalnız bütün qrupa verilən tapşırıqlar; seçilmiş mentilərə verilənlər yeni gələnə aid deyil
+  const groupTasks = await Task.find({ type: 'group', mentorId, 'memberIds.0': { $exists: false } }).select('_id');
   if (groupTasks.length === 0) return;
   await TaskProgress.bulkWrite(
     groupTasks.map((t) => ({
@@ -51,13 +52,18 @@ export const serializeProgress = (p: Partial<ITaskProgress> | null | undefined, 
       by: h.by.toString(),
       at: h.at,
     })),
+    comments: (p?.comments ?? []).map((c) => ({
+      fromMentee: String(c.by) === String(p?.menteeId),
+      text: c.text,
+      at: c.at,
+    })),
   };
 };
 
 /** Mentorun təsdiqlənmiş mentiləri üzrə irəliləyiş (mentor səhifəsi və koordinator hesabatı üçün) */
 export const menteesProgress = async (mentorId: Id) => {
   const mentees = await findApprovedMentees(mentorId);
-  const tasks = await Task.find({ mentorId, type: { $in: ['group', 'private'] } }).select('type assignedToId deadline');
+  const tasks = await Task.find({ mentorId, type: { $in: ['group', 'private'] } })  .select('type assignedToId memberIds deadline');
   const progress = await TaskProgress.find({
     taskId: { $in: tasks.map((t) => t._id) },
     menteeId: { $in: mentees.map((m) => m._id) },
@@ -66,7 +72,7 @@ export const menteesProgress = async (mentorId: Id) => {
   const now = Date.now();
 
   return mentees.map((m) => {
-    const mine = tasks.filter((t) => t.type === 'group' || String(t.assignedToId) === String(m._id));
+    const mine = tasks.filter((t) => (t.type === 'group' ? groupIncludes(t, m._id) : String(t.assignedToId) === String(m._id)));
     const rows = mine.map((t) => ({ t, p: rowOf.get(`${t._id}_${m._id}`) }));
     const status = (p: (typeof rows)[number]['p']): TaskStatus => p?.status ?? 'todo';
 

@@ -6,9 +6,10 @@ import { OPEN_STATUSES, effectiveStatus } from './taskMeta';
 const URGENT_HOURS = 48;
 
 /** Bir sətirlik vəziyyət zolağı: irəliləyiş, gecikən və yaxınlaşan son tarixlər, (mentor) yoxlama gözləyənlər */
-export function StatsCards({ tasks, user, now }: { tasks: TaskItem[]; user: User; now: number }) {
-  const total = tasks.length;
-  const done = tasks.filter((t) => effectiveStatus(t, user) === 'done').length;
+export function StatsCards({ tasks, user, now, archivedCount = 0 }: { tasks: TaskItem[]; user: User; now: number; archivedCount?: number }) {
+  // Arxivdəkilər hamısı tamamlanmış işdir: irəliləyişə daxildir
+  const total = tasks.length + archivedCount;
+  const done = tasks.filter((t) => effectiveStatus(t, user) === 'done').length + archivedCount;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
 
   const hoursLeft = tasks

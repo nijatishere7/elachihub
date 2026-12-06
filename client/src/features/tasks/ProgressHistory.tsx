@@ -9,7 +9,7 @@ const DOT: Record<HistoryEntry['action'], string> = {
   submitted: 'bg-accent',
   withdrawn: 'bg-line-strong',
   approved: 'bg-primary',
-  changes_requested: 'bg-danger',
+  changes_requested: 'bg-accent',
 };
 
 /** Təhvil və yoxlama tarixçəsi (açılıb-bağlanan) */
