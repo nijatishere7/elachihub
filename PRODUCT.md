@@ -9,8 +9,8 @@ web
 ## Users
 
 - **Mentees:** students in the Əlaçı scholarship programme. They see tasks from their mentor, mark progress, hand in work (a link or short note) and read the mentor's feedback. They also keep personal tasks.
-- **Mentors:** programme mentors who run one group. They share a group code, approve join requests, assign group and individual tasks, review hand-ins (approve or request changes) and watch each mentee's progress.
-- **Coordinator:** programme staff who run terminal scripts (mentor invite codes, password reset, mentee transfer, user delete). No web UI for this role.
+- **Mentors:** programme mentors who run one group. They share a group code, approve join requests, assign tasks to the whole group, chosen mentees or one mentee, review hand-ins (approve or request changes, with saved feedback snippets), discuss work in per-task comments and watch each mentee's progress.
+- **Coordinator:** programme staff who run terminal scripts (mentor invite codes and revoke, password reset, mentee transfer (whole group or one mentee), deactivate or delete a user, programme report). No web UI for this role.
 
 Both roles use the app on phone and laptop about equally.
 
@@ -25,15 +25,19 @@ Built for this one programme, not a generic task tool: no admin panel, onboardin
 ## Operating Context
 
 - Flow: coordinator issues `MNT-…` code → mentor registers and gets a group code `ELC-…` → mentee registers with it and waits → mentor approves.
-- Task types: group (all approved mentees), individual (one mentee), personal (own).
+- Task types: group (all approved mentees, or a chosen subset), individual (one mentee), personal (own). A group or individual task can be created as a weekly series (2–12 copies, 7 days apart, one notification).
+- Task list: grouped by time (needs review first for mentors, then overdue, today, this week, later, done); a mentor can filter by mentee and duplicate a task. Done tasks more than 14 days past their deadline move to a lazily loaded archive.
 - Hand-in flow: to do → in progress → hand in (note/link required) → in review → mentor approves (locked) or requests changes (reason required) → hand in again. Late hand-ins are flagged.
-- In-app notifications (bell, polled every minute); deadline reminders 24 h before. No email yet.
+- Each mentee–task pair has a comment thread between mentor and mentee (last 100 comments).
+- In-app notifications (bell, polled every minute): new task, deadline change, hand-in, review result, comment, join request, reject/remove; deadline reminders 24 h before. No email or push yet.
+- Installable to the home screen (web app manifest, no service worker).
 
 ## Capabilities and Constraints
 
 - Stack: React 19 + Vite + Tailwind CSS v4 client; Express 5 + MongoDB server.
 - UI language: Azerbaijani only.
-- Undecided: email reminders (needs a mail provider account).
+- Undecided: email reminders and password self-reset (need a mail provider account), push notifications (need a push service), file upload (needs storage).
+- Product decisions open: a read-only coordinator report page (conflicts with "no admin panel"), cohorts/seasons.
 
 ## Brand Commitments
 

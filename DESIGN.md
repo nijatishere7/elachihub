@@ -224,7 +224,7 @@ A restrained two-accent palette on green-grey neutrals: forest green leads, ambe
 
 ### Tertiary
 - **Rust** (`danger`): filled destructive buttons (delete, reject in confirm dialogs) only.
-- **Rust Ink** (`danger-ink`) and **Rust Wash** (`danger-soft`): overdue deadline text, "gecikmə ilə" late badge, error boxes and error toasts, hover state of delete icons.
+- **Rust Ink** (`danger-ink`) and **Rust Wash** (`danger-soft`): overdue deadline text, "Gecikmə ilə" late badge, error boxes and error toasts, hover state of delete icons.
 
 ### Neutral
 - **Paper Ground** (`ground`): page background behind everything.
@@ -330,8 +330,23 @@ Solid, compact, unfussy.
 - One panel, one line on laptop: left, "Ümumi irəliləyiş" with "**done** / total tamamlanıb · %" and a 8px green progress bar on a `surface-2` track; right, inline text items with 16px icons: overdue count in rust (only when > 0), due-within-48-hours in amber ink (muted when zero), and for mentors "iş yoxlamanızı gözləyir" in amber ink. Wraps to two rows on phone. Never tiles, never big numbers.
 
 ### Hand-in and review blocks
-- Mentee: amber-wash box "Yoxlamadadır · date" with a "Geri götür" secondary button; amber-wash box "Mentor düzəliş istəyir" with the feedback; green-wash box "Mentor işinizi təsdiqlədi". Late hand-ins carry the small rust "gecikmə ilə" badge.
+- Mentee: amber-wash box "Yoxlamadadır · date" with a "Geri götür" secondary button; amber-wash box "Mentor düzəliş istəyir" with the feedback; green-wash box "Mentor işinizi təsdiqlədi". Late hand-ins carry the small rust "Gecikmə ilə" badge.
 - Mentor: each mentee is a row divided by hairlines; a row awaiting review is highlighted in amber wash (60%) with a feedback textarea and "Düzəliş istə" (secondary) + "Təsdiqlə" (primary), right-aligned.
+
+### Task list grouping
+- The list is split into time groups with a small 600-weight muted heading and a tabular count: for mentors "Yoxlama gözləyir" first (anchor `#bucket-review`, linked from the status strip), then "Gecikən", "Bu gün", "Bu həftə", "Sonra" and "Tamamlanıb". The done group is a `<details>` closed by default, with a chevron that turns 180°.
+- **Archive:** below the list, a second `<details>` "Arxiv (N) · 14 gündən köhnə tamamlanmışlar", shown only when N > 0. It loads its cards only on first open (pulse placeholder panel while loading) and follows the same mentee and type filters.
+- A mentor card for chosen mentees shows "→ N seçilmiş menti" in muted text next to the type.
+
+### Comment thread
+- A muted toggle "Şərhlər (N)" with a speech icon sits beside "Tarixçə" under each review row (mentor) and under the hand-in block (mentee). Open, it lists comments as `surface-2` bubbles (8px radius) with "author · date" in 500 weight; the viewer's own comments read "Siz". A one-row textarea with a small primary send icon button closes the thread.
+
+### Saved feedback snippets
+- Under the mentor's feedback textarea: pill chips (full radius, 1px `line`, 0.75rem) that insert the snippet on click, each with a small × to delete; a muted "+ Hazır rəy kimi saxla" text button saves the current text. Max 12, stored per user in this browser only.
+
+### Create form options
+- "Kimə aiddir?" select: whole group, chosen mentees (checkbox list in a 1px `line` box, scrolls past 12rem, with "N seçilib" count), one mentee, personal.
+- "Hər həftə təkrarla" checkbox reveals an indented weeks select (2–12); the deadline label becomes "İlk son tarix" and the button "N tapşırıq yarat".
 
 ### Feedback (toasts and confirm)
 - Toasts: bottom-right, max 4, 12px radius, white with green check (success, 3s) or rust wash with rust ink (error, 6s, `role="alert"`).
