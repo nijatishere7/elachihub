@@ -96,7 +96,7 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
 export function LateBadge() {
   return (
     <span className="ml-2 px-1.5 py-0.5 rounded border border-danger/30 bg-danger-soft text-xs font-medium text-danger-ink">
-      gecikmə ilə
+      Gecikmə ilə
     </span>
   );
 }

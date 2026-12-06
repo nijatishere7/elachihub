@@ -70,7 +70,7 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
           >
             <label htmlFor={`${id}-input`} className="sr-only">Şərh yazın</label>
             <textarea id={`${id}-input`} rows={1} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
-              placeholder={viewer === 'mentee' ? 'Mentora sual və ya qeyd' : `${menteeName} üçün qeyd`} className={inputClass} />
+              placeholder={viewer === 'mentee' ? 'Şərhinizi yazın' : `Şərhinizi qeyd edin`} className={inputClass} />
             <button type="submit" disabled={sending || !text.trim()} className={`shrink-0 ${smallPrimaryButtonClass}`} aria-label="Şərhi göndər">
               <Send className="w-3.5 h-3.5" aria-hidden />
             </button>
