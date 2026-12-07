@@ -1,4 +1,5 @@
 import mongoose, { Schema, HydratedDocument } from 'mongoose';
+import { AttachmentSchema, type IAttachment } from './Attachment';
 
 /**
  * group    – mentorun bütün (təsdiqlənmiş) mentilərinə
@@ -35,6 +36,8 @@ export interface ITask {
   // Yalnız şəxsi tapşırıqlar üçün
   status: TaskStatus;
   reminderSentAt: Date | null;
+  // Mentorun (və ya şəxsi tapşırıqda sahibin) əlavə etdiyi materiallar
+  attachments: IAttachment[];
 }
 
 export type TaskDoc = HydratedDocument<ITask>;
@@ -51,6 +54,7 @@ const TaskSchema = new Schema<ITask>(
     deadline: { type: Date, required: true },
     status: { type: String, enum: TASK_STATUSES, default: 'todo' },
     reminderSentAt: { type: Date, default: null },
+    attachments: { type: [AttachmentSchema], default: [] },
   },
   { timestamps: true }
 );

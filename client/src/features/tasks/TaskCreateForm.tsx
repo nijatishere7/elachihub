@@ -3,7 +3,9 @@ import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { isoToLocalInput, localInputToIso } from '../../utils/datetime';
 import { hintClass, inputClass, labelClass, panelClass, primaryButtonClass } from '../../components/ui';
-import type { MenteeProgress, TaskType, User } from '../../types';
+import type { Attachment, MenteeProgress, TaskType, User } from '../../types';
+import { AttachmentPicker } from '../attachments/AttachmentPicker';
+import { useAttachmentDraft } from '../attachments/useAttachmentDraft';
 
 /** Mövcud tapşırığın surəti: forma bununla doldurulur (son tarix boş qalır) */
 export interface TaskDraft {
@@ -13,6 +15,8 @@ export interface TaskDraft {
   type: TaskType;
   assignedToId: string;
   memberIds: string[];
+  /** Materiallar surətə də keçir (fayllar paylaşılır, yenidən yüklənmir) */
+  attachments: Attachment[];
 }
 
 interface Props {
@@ -43,6 +47,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
   const [repeat, setRepeat] = useState(false);
   const [weeks, setWeeks] = useState(4);
   const [submitting, setSubmitting] = useState(false);
+  const files = useAttachmentDraft(draft?.attachments ?? []);
 
   const effective: Audience = isMentor ? audience : 'personal';
   const type: TaskType = effective === 'chosen' ? 'group' : effective;
@@ -59,6 +64,13 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
     }
     setSubmitting(true);
     try {
+      let attachments;
+      try {
+        attachments = files.items.length > 0 ? await files.uploadAll() : undefined;
+      } catch (err) {
+        error(err instanceof Error ? err.message : 'Fayl yüklənmədi');
+        return;
+      }
       await api.post('/tasks', {
         title,
         shortNote,
@@ -66,6 +78,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         assignedToId: type === 'private' ? assignedToId : undefined,
         memberIds: effective === 'chosen' ? memberIds : undefined,
         repeatWeeks: repeat ? weeks : undefined,
+        attachments,
         deadline: localInputToIso(deadline),
       });
       setTitle('');
@@ -74,6 +87,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
       setAssignedToId('');
       setMemberIds([]);
       setRepeat(false);
+      files.reset();
       success(repeat ? `${weeks} həftəlik seriya yaradıldı` : 'Tapşırıq yaradıldı');
       onCreated();
     } catch (err) {
@@ -103,6 +117,8 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
           <textarea id="task-note" rows={2} maxLength={2000} value={shortNote}
             onChange={(e) => setShortNote(e.target.value)} className={inputClass} />
         </div>
+
+        <AttachmentPicker draft={files} id="task-files" label={isMentor ? 'Materiallar' : 'Fayllar'} />
 
         {isMentor && (
           <div>
@@ -176,7 +192,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         </div>
 
         <button type="submit" disabled={submitting} className={`w-full ${primaryButtonClass}`}>
-          {submitting ? 'Yaradılır...' : repeat ? `${weeks} tapşırıq yarat` : 'Tapşırığı yarat'}
+          {files.busy ? 'Fayllar yüklənir...' : submitting ? 'Yaradılır...' : repeat ? `${weeks} tapşırıq yarat` : 'Tapşırığı yarat'}
         </button>
       </form>
     </section>

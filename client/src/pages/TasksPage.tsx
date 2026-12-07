@@ -60,6 +60,7 @@ export function TasksPage() {
       type: task.type,
       assignedToId: typeof task.assignedToId === 'object' && task.assignedToId ? task.assignedToId._id : '',
       memberIds: task.memberIds ?? [],
+      attachments: task.attachments ?? [],
     });
     requestAnimationFrame(() => {
       const el = document.getElementById('task-title') as HTMLInputElement | null;

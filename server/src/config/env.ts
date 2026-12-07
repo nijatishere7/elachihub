@@ -32,4 +32,17 @@ export const env = {
     .filter(Boolean),
   // Server reverse proxy (Render, Railway, Nginx) arxasındadırsa 1 qoyun
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  // Fayl yükləmə (Cloudinary). Üçü də yoxdursa fayl əlavə etmək söndürülür, qalan hər şey işləyir.
+  cloudinary: cloudinaryConfig(),
 };
+
+function cloudinaryConfig() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  if (!cloudName && !apiKey && !apiSecret) return null;
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error('CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY və CLOUDINARY_API_SECRET birlikdə təyin olunmalıdır');
+  }
+  return { cloudName, apiKey, apiSecret };
+}

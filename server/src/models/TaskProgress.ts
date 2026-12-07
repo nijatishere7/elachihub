@@ -1,5 +1,6 @@
 import mongoose, { Schema, HydratedDocument } from 'mongoose';
 import { TASK_STATUSES, type TaskStatus } from './Task';
+import { AttachmentSchema, type IAttachment } from './Attachment';
 
 export type HistoryAction = 'submitted' | 'withdrawn' | 'approved' | 'changes_requested';
 
@@ -29,6 +30,8 @@ export interface ITaskProgress {
   reminderSentAt: Date | null;
   history: IHistoryEntry[];
   comments: IComment[];
+  // Mentinin təhvilə əlavə etdiyi fayllar
+  attachments: IAttachment[];
 }
 
 export type TaskProgressDoc = HydratedDocument<ITaskProgress>;
@@ -67,6 +70,7 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
     reminderSentAt: { type: Date, default: null },
     history: { type: [HistorySchema], default: [] },
     comments: { type: [CommentSchema], default: [] },
+    attachments: { type: [AttachmentSchema], default: [] },
   },
   { timestamps: true }
 );

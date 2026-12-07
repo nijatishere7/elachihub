@@ -9,6 +9,7 @@ import { LinkifiedText } from './LinkifiedText';
 import { LateBadge } from './MenteeProgressPanel';
 import { ProgressHistory } from './ProgressHistory';
 import { CommentThread } from './CommentThread';
+import { AttachmentList } from '../attachments/AttachmentList';
 import { useCurrentUser } from '../../context/AuthContext';
 import { STATUS_CLASS, statusLabel, type RunAction } from './taskMeta';
 
@@ -31,13 +32,16 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
         </span>
       </div>
 
-      {a.submissionNote && a.status !== 'todo' && a.status !== 'in_progress' && (
+      {(a.submissionNote || (a.attachments?.length ?? 0) > 0) && a.status !== 'todo' && a.status !== 'in_progress' && (
         <p className="text-sm whitespace-pre-wrap break-words">
           <span className="text-muted">
             Təhvil{a.submittedAt && <> (<time dateTime={a.submittedAt}>{formatDeadline(a.submittedAt)}</time>)</>}:
           </span>{' '}
           <LinkifiedText text={a.submissionNote} />
         </p>
+      )}
+      {a.status !== 'todo' && a.status !== 'in_progress' && (
+        <AttachmentList attachments={a.attachments} label={`${a.mentee.fullName}: təhvil faylları`} />
       )}
 
       {needsReview ? (

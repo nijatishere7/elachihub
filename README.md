@@ -50,6 +50,7 @@ Mentor ── paneldə mentini təsdiqləyir → menti tapşırıqları görür
 
 - **Həftəlik seriya:** "Hər həftə təkrarla" ilə 2–12 ayrıca tapşırıq yaranır, son tarixləri 7 gün ara ilə ("Başlıq (1/4)"…). Mentilər bir bildiriş alır.
 - **Arxiv:** tamamlanmış və son tarixindən 14 gün keçmiş tapşırıqlar əsas siyahıdan çıxır, "Arxiv" bölməsində açılır.
+- **Fayllar:** mentor tapşırığa material (şəkil, video, sənəd), menti təhvilə fayl əlavə edə bilər. Ən çox 5 fayl; şəkil və sənəd 10 MB, video 50 MB. İcazəli: jpg, png, webp, mp4, webm, mov, pdf, doc(x), ppt(x), xls(x), zip. Fayllar Cloudinary-də saxlanılır (aşağıya bax), linklər 2 saat etibarlıdır və yalnız tapşırığı görən istifadəçiyə verilir.
 - **Mobil:** sayt telefona "Əsas ekrana əlavə et" ilə tətbiq kimi qoyula bilər (manifest).
 
 ### Təhvil və yoxlama
@@ -157,4 +158,5 @@ API üçün avtomatik testlər var: icazələr, qrup sərhədləri, kodlar, sess
 
 1. `server`: `npm run build` sonra `npm start`. `.env`-də `NODE_ENV=production` və `CLIENT_ORIGIN=https://sizin-domen.az` təyin edin. Server proxy arxasındadırsa (Render, Railway, Nginx) `TRUST_PROXY=1` də əlavə edin.
 2. `client`: `.env.production`-da `VITE_API_URL=https://api.sizin-domen.az/api` yazın (və ya hostinqin mühit dəyişənlərində təyin edin; yoxdursa build dayanır), sonra `npm run build`. `dist/` qovluğunu statik hostinqə (Vercel, Netlify) yükləyin. `vercel.json` və `public/_redirects` faylları hazırdır: onlar sayəsində `/qrupum` kimi ünvanlarda səhifəni yeniləyəndə 404 çıxmır.
-3. MongoDB Atlas-da **Network Access** bölməsində yalnız serverin IP ünvanına icazə verin.
+3. Fayl yükləmə üçün [Cloudinary](https://cloudinary.com) pulsuz hesabı açın: Settings → API Keys bölməsindən `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` dəyərlərini serverin mühit dəyişənlərinə yazın. Boş qalsa, sayt işləyir, sadəcə fayl əlavə etmək görünmür. Fayl brauzerdən birbaşa Cloudinary-yə gedir, Render diskinə yazılmır.
+4. MongoDB Atlas-da **Network Access** bölməsində yalnız serverin IP ünvanına icazə verin.

@@ -9,6 +9,8 @@ import { protect, requirePasswordChanged, currentUser, type AuthRequest } from '
 import { HttpError, objectId, parse } from '../utils/http';
 import { ensureProgressRows, menteesProgress, serializeProgress } from '../services/progress';
 import { notify, quote } from '../services/notifications';
+import { attachmentListSchema, releaseFiles, removedFrom, resolveAttachments, serializeAttachments } from '../services/attachments';
+import type { IAttachment } from '../models/Attachment';
 
 const router = Router();
 
@@ -46,6 +48,8 @@ const createSchema = z.object({
   memberIds: z.array(objectId).max(200).optional(),
   // Həftəlik seriya: ümumi say (2-12), birincisi göstərilən son tarixdə
   repeatWeeks: z.number().int().min(2, { message: 'Seriya ən azı 2 həftə olmalıdır' }).max(12, { message: 'Seriya ən çox 12 həftə ola bilər' }).optional(),
+  // Əvvəlcədən Cloudinary-yə yüklənmiş fayllar (bax: /api/uploads/sign)
+  attachments: attachmentListSchema.optional(),
 });
 
 const updateSchema = z.object({
@@ -53,14 +57,20 @@ const updateSchema = z.object({
   shortNote: noteSchema.optional(),
   deadline: deadlineSchema.optional(),
   assignedToId: objectId.optional(),
+  // Verilərsə, tam siyahıdır: olmayanlar tapşırıqdan çıxarılır
+  attachments: attachmentListSchema.optional(),
 });
 
 const statusSchema = z.object({
   status: z.enum(['todo', 'in_progress', 'done'], { message: 'Status yanlışdır' }),
 });
 
+const SUBMIT_EMPTY = 'Təhvil qeydi yazın və ya fayl əlavə edin: gördüyünüz iş haqqında qısa izah, link və ya fayl';
+
 const submitSchema = z.object({
-  submissionNote: noteSchema.min(1, { message: 'Təhvil qeydi yazın: gördüyünüz iş haqqında qısa izah və ya link' }),
+  submissionNote: noteSchema.optional().default(''),
+  // Verilərsə, təhvilin tam fayl siyahısıdır; verilməzsə əvvəlki fayllar qalır
+  attachments: attachmentListSchema.optional(),
 });
 
 const commentSchema = z.object({
@@ -126,7 +136,7 @@ const progressFor = async (taskId: unknown, menteeId: unknown) =>
 /** Client-ə göndərilən tapşırıq obyektindən daxili sahələri çıxarır */
 const taskJson = (t: TaskDoc) => {
   const { reminderSentAt: _r, __v: _v, ...rest } = t.toObject() as unknown as Record<string, unknown>;
-  return rest;
+  return { ...rest, attachments: serializeAttachments(t.attachments) };
 };
 
 // ---------- Route-lar ----------
@@ -174,13 +184,16 @@ router.post('/', async (req: AuthRequest, res) => {
     }
   }
 
+  // Fayllar bir dəfə yoxlanır, seriyanın bütün surətləri eyni faylları paylaşır
+  const attachments = await resolveAttachments(user._id, data.attachments ?? []);
+
   // Həftəlik seriya: eyni tapşırıq N dəfə, hər biri bir həftə sonra; başlığa sıra nömrəsi əlavə olunur
   const count = data.repeatWeeks ?? 1;
   const created: TaskDoc[] = [];
   for (let i = 0; i < count; i++) {
     const title = count > 1 ? `${data.title.slice(0, 190)} (${i + 1}/${count})` : data.title;
     const deadline = new Date(data.deadline.getTime() + i * WEEK_MS);
-    created.push(await Task.create({ ...fields, title, shortNote: data.shortNote, creatorId: user._id, deadline }));
+    created.push(await Task.create({ ...fields, title, shortNote: data.shortNote, creatorId: user._id, deadline, attachments }));
   }
 
   for (const task of created) await ensureProgressRows(task._id, recipients as string[]);
@@ -253,8 +266,7 @@ router.get('/', async (req: AuthRequest, res) => {
 
   send(
     tasks.map((t) => {
-      const { reminderSentAt: _r, __v: _v, ...rest } = t.toObject() as unknown as Record<string, unknown>;
-      const obj = { ...rest, deadline: t.deadline, status: t.status };
+      const obj = { ...taskJson(t as unknown as TaskDoc), deadline: t.deadline, status: t.status };
       if (t.type === 'personal') return obj;
 
       // Qrupda: cari təsdiqlənmiş mentilər (sonradan qoşulanlar da daxil). Fərdidə: təyin olunan menti.
@@ -356,6 +368,13 @@ router.patch('/:id', async (req: AuthRequest, res) => {
     task.assignedToId = new Types.ObjectId(data.assignedToId);
   }
 
+  const removedFiles: IAttachment[] = [];
+  if (data.attachments !== undefined) {
+    const next = await resolveAttachments(user._id, data.attachments, task.attachments);
+    removedFiles.push(...removedFrom(task.attachments, next));
+    task.attachments = next;
+  }
+
   if (data.title !== undefined) task.title = data.title;
   if (data.shortNote !== undefined) task.shortNote = data.shortNote;
   if (data.deadline !== undefined) task.deadline = data.deadline;
@@ -363,6 +382,9 @@ router.patch('/:id', async (req: AuthRequest, res) => {
   await task.save();
 
   if (assigneeChanged) {
+    // Köhnə mentinin (təhvil verilməmiş) icrasındakı fayllar da gedir
+    const oldRows = await TaskProgress.find({ taskId: task._id }).select('attachments');
+    removedFiles.push(...oldRows.flatMap((r) => r.attachments));
     await TaskProgress.deleteMany({ taskId: task._id });
     await Notification.deleteMany({ taskId: task._id, userId: previousAssignee });
     await ensureProgressRows(task._id, [task.assignedToId!]);
@@ -381,13 +403,14 @@ router.patch('/:id', async (req: AuthRequest, res) => {
     );
   }
 
+  await releaseFiles(removedFiles);
   res.json(taskJson(task));
 });
 
 // 6. Menti işi təhvil verir
 router.post('/:id/submit', async (req: AuthRequest, res) => {
   const user = currentUser(req);
-  const { submissionNote } = parse(submitSchema, req.body);
+  const { submissionNote, attachments: refs } = parse(submitSchema, req.body);
   const task = await loadTask(req.params.id);
   ensureVisible(user, task);
 
@@ -400,16 +423,20 @@ router.post('/:id/submit', async (req: AuthRequest, res) => {
     throw new HttpError(409, 'Bu tapşırıq artıq mentor tərəfindən təsdiqlənib');
   }
 
+  const attachments = refs ? await resolveAttachments(user._id, refs, progress.attachments) : progress.attachments;
+  if (!submissionNote && attachments.length === 0) throw new HttpError(400, SUBMIT_EMPTY);
+
   const now = new Date();
   const updated = await TaskProgress.findOneAndUpdate(
     { _id: progress._id, status: progress.status },
     {
-      $set: { status: 'submitted', submissionNote, submittedAt: now },
+      $set: { status: 'submitted', submissionNote, submittedAt: now, attachments },
       ...historyEntry('submitted', submissionNote, user._id),
     },
     { new: true }
   );
   if (!updated) throw new HttpError(409, STATE_CHANGED);
+  await releaseFiles(removedFrom(progress.attachments, attachments));
 
   const late = now.getTime() > task.deadline.getTime();
   await notify(
@@ -523,9 +550,12 @@ router.delete('/:id', async (req: AuthRequest, res) => {
     throw new HttpError(403, 'Yalnız öz yaratdığınız tapşırığı silə bilərsiniz');
   }
 
+  const rows = await TaskProgress.find({ taskId: task._id }).select('attachments');
+  const files = [...task.attachments, ...rows.flatMap((r) => r.attachments)];
   await TaskProgress.deleteMany({ taskId: task._id });
   await Notification.deleteMany({ taskId: task._id });
   await task.deleteOne();
+  await releaseFiles(files);
   res.json({ message: 'Tapşırıq silindi', id: task._id });
 });
 

@@ -3,7 +3,11 @@ import { CheckCircle2, RotateCcw, Send, Undo2 } from 'lucide-react';
 import api from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
 import { inputClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
-import type { Progress, TaskItem } from '../../types';
+import type { Attachment, AttachmentRef, Progress, TaskItem } from '../../types';
+import { useFeedback } from '../../context/FeedbackContext';
+import { AttachmentList } from '../attachments/AttachmentList';
+import { AttachmentPicker } from '../attachments/AttachmentPicker';
+import { useAttachmentDraft } from '../attachments/useAttachmentDraft';
 import { LinkifiedText } from './LinkifiedText';
 import { ProgressHistory } from './ProgressHistory';
 import { CommentThread } from './CommentThread';
@@ -22,8 +26,8 @@ const box = 'text-sm rounded-lg border px-3.5 py-3 space-y-1.5';
 export function MenteeProgressPanel({ task, progress, now, run }: Props) {
   const deadlinePassed = new Date(task.deadline).getTime() < now;
 
-  const submit = (submissionNote: string) =>
-    run(() => api.post(`/tasks/${task._id}/submit`, { submissionNote }), 'İş təhvil verildi, mentor yoxlayacaq', 'Təhvil verilmədi');
+  const submit = (submissionNote: string, attachments: AttachmentRef[]) =>
+    run(() => api.post(`/tasks/${task._id}/submit`, { submissionNote, attachments }), 'İş təhvil verildi, mentor yoxlayacaq', 'Təhvil verilmədi');
 
   const withdraw = () =>
     run(() => api.patch(`/tasks/${task._id}/status`, { status: 'in_progress' }), 'Təhvil geri götürüldü', 'Təhvil geri götürülmədi').catch(
@@ -42,6 +46,7 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
               <LinkifiedText text={progress.mentorFeedback} />
             </p>
           )}
+          <AttachmentList attachments={progress.attachments} label="Təhvil etdiyiniz fayllar" />
         </div>
       )}
 
@@ -56,9 +61,12 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
               <Undo2 className="w-3.5 h-3.5" aria-hidden /> Geri götür
             </button>
           </div>
-          <p className="whitespace-pre-wrap break-words">
-            <LinkifiedText text={progress.submissionNote} />
-          </p>
+          {progress.submissionNote && (
+            <p className="whitespace-pre-wrap break-words">
+              <LinkifiedText text={progress.submissionNote} />
+            </p>
+          )}
+          <AttachmentList attachments={progress.attachments} label="Təhvil etdiyiniz fayllar" />
           <p className="text-muted">Mentor yoxlayana qədər təhvili geri götürüb düzəldə bilərsiniz.</p>
         </div>
       )}
@@ -79,6 +87,7 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
           key={progress.status}
           taskId={task._id}
           initialValue={progress.submissionNote}
+          initialFiles={progress.attachments ?? []}
           resubmit={progress.status === 'changes_requested'}
           lateWarning={deadlinePassed}
           onSubmit={submit}
@@ -104,17 +113,20 @@ export function LateBadge() {
 interface SubmitFormProps {
   taskId: string;
   initialValue: string;
+  initialFiles: Attachment[];
   resubmit: boolean;
   lateWarning: boolean;
-  onSubmit: (note: string) => Promise<void>;
+  onSubmit: (note: string, attachments: AttachmentRef[]) => Promise<void>;
 }
 
-function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
+function SubmitForm({ taskId, initialValue, initialFiles, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
+  const { error } = useFeedback();
   const [note, setNote] = useState(initialValue);
   const [saving, setSaving] = useState(false);
-  // Siyahı telefonda qısa qalsın: forma düyməyə basanda açılır (geri götürülmüş qeyd varsa, açıq qalır)
-  const [open, setOpen] = useState(initialValue.trim() !== '');
-  const empty = note.trim() === '';
+  const files = useAttachmentDraft(initialFiles);
+  // Siyahı telefonda qısa qalsın: forma düyməyə basanda açılır (geri götürülmüş qeyd və ya fayl varsa, açıq qalır)
+  const [open, setOpen] = useState(initialValue.trim() !== '' || initialFiles.length > 0);
+  const empty = note.trim() === '' && files.items.length === 0;
   const id = `submit-${taskId}`;
   const label = resubmit ? 'Yenidən təhvil ver' : 'Təhvil ver';
 
@@ -134,7 +146,14 @@ function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: S
         if (empty) return;
         setSaving(true);
         try {
-          await onSubmit(note);
+          let attachments: AttachmentRef[];
+          try {
+            attachments = await files.uploadAll();
+          } catch (err) {
+            error(err instanceof Error ? err.message : 'Fayl yüklənmədi');
+            return;
+          }
+          await onSubmit(note, attachments);
         } catch {
           /* xəta mesajı artıq göstərilib */
         } finally {
@@ -154,6 +173,7 @@ function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: S
         autoFocus={initialValue.trim() === ''}
         className={inputClass}
       />
+      <AttachmentPicker draft={files} id={`${id}-files`} label="İşin faylları" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p id={`${id}-hint`} className={`text-sm ${lateWarning ? 'text-danger-ink' : 'text-muted'}`}>
           {lateWarning
@@ -166,7 +186,7 @@ function SubmitForm({ taskId, initialValue, resubmit, lateWarning, onSubmit }: S
           </button>
           <button type="submit" disabled={saving || empty} className={smallPrimaryButtonClass}>
             <Send className="w-3.5 h-3.5" aria-hidden />
-            {saving ? 'Göndərilir...' : label}
+            {files.busy ? 'Fayllar yüklənir...' : saving ? 'Göndərilir...' : label}
           </button>
         </div>
       </div>
