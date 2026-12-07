@@ -18,6 +18,8 @@ import { runMigrations } from '../config/migrations';
 import { runDeadlineReminders } from '../services/reminders';
 import { generateCode, hashCode } from '../utils/codes';
 import { storage } from '../services/storage';
+import { pusher, type PushMessage } from '../services/push';
+import PushSubscription from '../models/PushSubscription';
 
 let mongo: MongoMemoryServer;
 let server: Server;
@@ -923,6 +925,83 @@ describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı',
       assert.equal((await api('GET', '/uploads/config', undefined, s.mf.token)).body.enabled, false);
     } finally {
       storage.enabled = true;
+    }
+  });
+});
+
+describe('Push bildirişləri (Web Push)', () => {
+  // Real push xidmətinə sorğu getmir: saxta göndərici çağırışları yaddaşda saxlayır
+  const sent: { endpoint: string; msg: PushMessage }[] = [];
+  const real = { ...pusher };
+  const fcm = (id: string) => `https://fcm.googleapis.com/fcm/send/${id}`;
+  const keys = { p256dh: 'BPk', auth: 'au' };
+  /** notify push-u gözləmədən göndərir; nəticəni qısa müddət gözləyirik */
+  const settle = async (check: () => boolean | Promise<boolean>) => {
+    for (let i = 0; i < 50 && !(await check()); i++) await new Promise((r) => setTimeout(r, 10));
+  };
+
+  before(() => {
+    Object.assign(pusher, {
+      enabled: true,
+      publicKey: 'test-public-key',
+      send: async (target: { endpoint: string }, msg: PushMessage) => {
+        if (target.endpoint.endsWith('/dead')) throw Object.assign(new Error('gone'), { statusCode: 410 });
+        sent.push({ endpoint: target.endpoint, msg });
+      },
+    });
+  });
+  after(() => Object.assign(pusher, real));
+
+  test('hazırlıq: mentor və təsdiqli menti', async () => {
+    s.pm = (await register('Mentor Pu', 'mentor', await createInvite('Mentor Pu'))).body;
+    s.pa = (await register('Menti Pa', 'mentee', s.pm.user.inviteCode)).body;
+    await api('POST', `/mentor/mentees/${s.pa.user.id}/approve`, undefined, s.pm.token);
+    const cfg = await api('GET', '/push/config', undefined, s.pa.token);
+    assert.deepEqual(cfg.body, { enabled: true, publicKey: 'test-public-key' });
+  });
+
+  test('yalnız tanınmış push xidmətinin https ünvanı qəbul olunur (SSRF)', async () => {
+    for (const endpoint of ['http://fcm.googleapis.com/x', 'https://127.0.0.1/x', 'https://evil.test/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.test/x', 'https://fcm.googleapis.com:8443/x']) {
+      const r = await api('POST', '/push/subscriptions', { endpoint, keys }, s.pa.token);
+      assert.equal(r.status, 400, endpoint);
+    }
+    assert.equal(await PushSubscription.countDocuments(), 0);
+  });
+
+  test('tapşırıq veriləndə mentinin cihazına push gedir; ölü abunəlik silinir', async () => {
+    assert.equal((await api('POST', '/push/subscriptions', { endpoint: fcm('pa'), keys }, s.pa.token)).status, 201);
+    assert.equal((await api('POST', '/push/subscriptions', { endpoint: fcm('dead'), keys }, s.pa.token)).status, 201);
+
+    const t = await api('POST', '/tasks', { title: 'Esse yaz', type: 'group', deadline: inHours(30) }, s.pm.token);
+    assert.equal(t.status, 201);
+    await settle(async () => sent.length > 0 && (await PushSubscription.countDocuments({ endpoint: fcm('dead') })) === 0);
+
+    const got = sent.find((x) => x.endpoint === fcm('pa'));
+    assert.ok(got, 'push göndərilmədi');
+    assert.equal(got.msg.title, 'ƏlaçıHub');
+    assert.match(got.msg.body, /Esse yaz/);
+    assert.equal(got.msg.url, `/?tapsiriq=${t.body._id}`);
+    assert.equal(await PushSubscription.countDocuments({ endpoint: fcm('dead') }), 0);
+  });
+
+  test('eyni brauzerdə başqa hesab yazılanda abunəlik ona keçir; silmək yalnız öz abunəliyini silir', async () => {
+    await api('POST', '/push/subscriptions', { endpoint: fcm('pa'), keys }, s.pm.token);
+    const sub = await PushSubscription.findOne({ endpoint: fcm('pa') });
+    assert.equal(String(sub?.userId), s.pm.user.id);
+
+    await api('DELETE', '/push/subscriptions', { endpoint: fcm('pa') }, s.pa.token);
+    assert.equal(await PushSubscription.countDocuments({ endpoint: fcm('pa') }), 1);
+    await api('DELETE', '/push/subscriptions', { endpoint: fcm('pa') }, s.pm.token);
+    assert.equal(await PushSubscription.countDocuments({ endpoint: fcm('pa') }), 0);
+  });
+
+  test('xidmət qurulmayıbsa abunəlik 503 qaytarır', async () => {
+    pusher.enabled = false;
+    try {
+      const r = await api('POST', '/push/subscriptions', { endpoint: fcm('x'), keys }, s.pa.token);
+      assert.equal(r.status, 503);
+    } finally {
+      pusher.enabled = true;
     }
   });
 });

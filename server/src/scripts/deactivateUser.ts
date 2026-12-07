@@ -1,4 +1,5 @@
 import User from '../models/User';
+import PushSubscription from '../models/PushSubscription';
 import { requireArg, runCli } from './_cli';
 
 const USAGE = 'npm run deactivate-user -- --email ad@example.com [--undo]';
@@ -32,6 +33,8 @@ runCli(USAGE, { email: { type: 'string' }, undo: { type: 'boolean' } }, async (v
     user.mentorLinkStatus = 'none';
   }
   user.deactivatedAt = new Date();
+  // Bağlı hesabın cihazlarına bildiriş getməsin (açılanda istifadəçi yenidən yazılır)
+  await PushSubscription.deleteMany({ userId: user._id });
   user.tokenVersion += 1; // açıq sessiyalar dərhal bağlanır
   await user.save();
   console.log(`\n${user.fullName} (${user.email}) hesabı bağlandı. Geri açmaq: npm run deactivate-user -- --email ${user.email} --undo\n`);

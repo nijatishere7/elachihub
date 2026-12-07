@@ -60,3 +60,34 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// Push bildirişi: server { title, body, url } göndərir
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'ƏlaçıHub', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      data: { url: data.url || '/' },
+    })
+  );
+});
+
+// Bildirişə toxunanda: açıq pəncərə varsa ona keç, yoxdursa tətbiqi aç
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/', self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : self.location.origin + '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const win = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (win) return win.navigate(url).then((c) => (c || win).focus());
+      return self.clients.openWindow(url);
+    })
+  );
+});

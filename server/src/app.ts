@@ -8,6 +8,7 @@ import mentorRoutes from './routes/mentor';
 import taskRoutes from './routes/tasks';
 import notificationRoutes from './routes/notifications';
 import uploadRoutes from './routes/uploads';
+import pushRoutes from './routes/push';
 import { errorHandler, notFoundHandler } from './utils/http';
 
 // shortcut: sayğaclar proses yaddaşındadır, hər server nüsxəsinin öz limiti olur; bir neçə nüsxədə Redis/Mongo store-a keçin
@@ -43,6 +44,7 @@ export const createApp = () => {
   app.use('/api/tasks', taskRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/uploads', uploadRoutes);
+  app.use('/api/push', pushRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
