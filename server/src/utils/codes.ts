@@ -29,5 +29,9 @@ export const normalizeCode = (code: string): string => code.trim().toUpperCase()
 export const hashCode = (code: string): string =>
   createHash('sha256').update(normalizeCode(code)).digest('hex');
 
+/** Mentorun mentiyə verdiyi şifrə sıfırlama kodu: 1 saat, bir dəfə, 5 səhv cəhddən sonra yanır */
+export const RESET_CODE_TTL_MS = 60 * 60 * 1000;
+export const RESET_CODE_MAX_ATTEMPTS = 5;
+
 /** Müvəqqəti şifrə (şifrə bərpası üçün) */
 export const generateTempPassword = (): string => `${randomBlock(4)}-${randomBlock(4)}-${randomBlock(4)}`;

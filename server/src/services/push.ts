@@ -52,6 +52,7 @@ export const PUSH_TITLES: Record<NotificationType, string> = {
   join_rejected: 'Sorğu qəbul edilmədi',
   removed_from_group: 'Qrupdan çıxarıldınız',
   comment: 'Yeni şərh',
+  password_reset: 'Şifrə sıfırlama kodu',
 };
 
 /** Bildirişin açacağı səhifə (client-dəki NotificationBell ilə eyni qayda) */

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import User from '../models/User';
 import { protect, requirePasswordChanged, requireRole, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, objectId, parse } from '../utils/http';
-import { generateUniqueInviteCode } from '../utils/codes';
+import { generateCode, generateUniqueInviteCode, hashCode, RESET_CODE_TTL_MS } from '../utils/codes';
 import { ensureProgressForNewMentee } from '../services/progress';
 import { notify } from '../services/notifications';
 
@@ -84,6 +84,29 @@ router.delete('/mentees/:id', async (req: AuthRequest, res) => {
       : `${mentor.fullName} qoşulma sorğunuzu qəbul etmədi. Başqa qrup kodu ilə yenidən müraciət edə bilərsiniz`
   );
   res.json({ id: mentee._id.toString(), status: mentee.mentorLinkStatus });
+});
+
+// Mentinin şifrəsini unutduğu halda: birdəfəlik sıfırlama kodu. Mentor kodu mentiyə özü çatdırır (e-poçt yoxdur).
+// Kod şifrə deyil: yeni şifrəni menti özü qoyur, mentor onu bilmir.
+router.post('/mentees/:id/reset-code', async (req: AuthRequest, res) => {
+  const mentor = currentUser(req);
+  const mentee = await findMyMentee(mentor._id, parse(objectId, req.params.id), ['approved']);
+  if (mentee.deactivatedAt) throw new HttpError(400, 'Bu hesab bağlanıb');
+
+  const code = generateCode('RST');
+  const expiresAt = new Date(Date.now() + RESET_CODE_TTL_MS);
+  mentee.resetCodeHash = hashCode(code);
+  mentee.resetCodeExpiresAt = expiresAt;
+  mentee.resetCodeAttempts = 0;
+  await mentee.save();
+
+  // Menti xəbərdar olsun: istəməyibsə, mentoru ilə danışa bilər
+  await notify(
+    [mentee._id],
+    'password_reset',
+    `${mentor.fullName} sizin üçün şifrə sıfırlama kodu yaratdı. Siz istəməmisinizsə, mentorunuzla əlaqə saxlayın`
+  );
+  res.status(201).json({ code, expiresAt });
 });
 
 // Qrup kodunu yenilə (köhnə kod dərhal etibarsız olur, mövcud mentilərə təsir etmir)

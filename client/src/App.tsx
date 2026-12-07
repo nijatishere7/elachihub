@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from './layouts/AppLayout';
 import { PATHS } from './routes/paths';
 import { GuestOnly, RequireAuth, RequirePasswordChange, RequirePendingMentee, RequireRole } from './routes/guards';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages';
 import { ForcePasswordChangePage } from './pages/ForcePasswordChangePage';
 import { MenteeWaitingPage } from './pages/MenteeWaitingPage';
 import { TasksPage } from './pages/TasksPage';
@@ -16,6 +16,7 @@ export default function App() {
       <Route element={<GuestOnly />}>
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.register} element={<RegisterPage />} />
+        <Route path={PATHS.resetPassword} element={<ResetPasswordPage />} />
       </Route>
 
       <Route element={<RequirePasswordChange />}>

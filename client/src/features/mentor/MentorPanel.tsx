@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, RefreshCw, UserMinus, X } from 'lucide-react';
+import { Check, Copy, KeyRound, RefreshCw, UserMinus, X } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { useAuth, useCurrentUser } from '../../context/AuthContext';
 import { useFeedback } from '../../context/FeedbackContext';
@@ -15,6 +15,8 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [resetCode, setResetCode] = useState<{ name: string; code: string; expiresAt: string } | null>(null);
+  const [resetCopied, setResetCopied] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await api.get<MentorMentees>('/mentor/mentees');
@@ -63,6 +65,35 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
       danger: true,
     });
     if (ok) act(id, () => api.delete(`/mentor/mentees/${id}`), `${name} qrupdan çıxarıldı`);
+  };
+
+  const issueResetCode = async (id: string, name: string) => {
+    const ok = await confirm({
+      title: `${name} üçün şifrə sıfırlama kodu yaradılsın?`,
+      message: 'Kodu mentiyə özünüz çatdırın. Kod 1 saat ərzində bir dəfə işləyir, mentiyə bildiriş gedəcək. Hazırkı şifrəsi yeni şifrə qoyulana qədər dəyişmir.',
+      confirmText: 'Kod yarat',
+    });
+    if (!ok) return;
+    setBusyId(id);
+    try {
+      const { data } = await api.post<{ code: string; expiresAt: string }>(`/mentor/mentees/${id}/reset-code`);
+      setResetCopied(false);
+      setResetCode({ name, ...data });
+    } catch (err) {
+      error(getErrorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const copyResetCode = async () => {
+    if (!resetCode) return;
+    try {
+      await navigator.clipboard.writeText(resetCode.code);
+      setResetCopied(true);
+    } catch {
+      error('Kod kopyalanmadı, əl ilə seçib kopyalayın');
+    }
   };
 
   const copyCode = async () => {
@@ -155,6 +186,11 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
               <li key={m.id} title={m.email}
                 className="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-full bg-surface-2 border border-line text-sm">
                 {m.fullName}
+                <button type="button" disabled={busyId === m.id} onClick={() => issueResetCode(m.id, m.fullName)}
+                  title="Şifrə sıfırlama kodu" aria-label={`${m.fullName} üçün şifrə sıfırlama kodu yarat`}
+                  className="p-1.5 rounded-full text-muted hover:text-primary-ink hover:bg-primary-soft transition-colors disabled:opacity-50">
+                  <KeyRound className="w-3.5 h-3.5" />
+                </button>
                 <button type="button" disabled={busyId === m.id} onClick={() => remove(m.id, m.fullName)}
                   title="Qrupdan çıxar" aria-label={`${m.fullName} qrupdan çıxar`}
                   className="p-1.5 rounded-full text-muted hover:text-danger-ink hover:bg-danger-soft transition-colors disabled:opacity-50">
@@ -163,6 +199,28 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
               </li>
             ))}
           </ul>
+        )}
+
+        {resetCode && (
+          <div role="status" className="mt-4 p-4 rounded-lg bg-accent-soft border border-accent/40 text-sm space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 font-medium text-accent-ink break-words">{resetCode.name} üçün şifrə sıfırlama kodu</p>
+              <button type="button" onClick={() => setResetCode(null)} title="Bağla" aria-label="Kodu bağla" className={iconButtonClass}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="font-mono text-lg tracking-wider text-ink select-all">{resetCode.code}</code>
+              <button type="button" onClick={copyResetCode} className={smallSecondaryButtonClass}>
+                {resetCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {resetCopied ? 'Kopyalandı' : 'Kopyala'}
+              </button>
+            </div>
+            <p className="text-muted">
+              Kodu mentiyə özünüz göndərin. Menti giriş səhifəsində "Şifrənizi unutmusunuz?" keçidindən istifadə etsin.
+              Saat {new Date(resetCode.expiresAt).toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' })}-dək, bir dəfə işləyir.
+            </p>
+          </div>
         )}
       </div>
     </section>

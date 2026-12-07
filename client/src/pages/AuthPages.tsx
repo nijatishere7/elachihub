@@ -53,7 +53,69 @@ export function LoginPage() {
       <p className="mt-6 text-center text-sm text-muted">
         Hesabınız yoxdur? <Link to={PATHS.register} className={linkClass}>Qeydiyyatdan keçin</Link>
       </p>
-      <p className="mt-2 text-center text-sm text-muted">Şifrənizi unutmusunuzsa, proqram koordinatoruna müraciət edin.</p>
+      <p className="mt-2 text-center text-sm text-muted">
+        <Link to={PATHS.resetPassword} className={linkClass}>Şifrənizi unutmusunuz?</Link>
+      </p>
+    </AuthCard>
+  );
+}
+
+/** Mentorun verdiyi birdəfəlik kodla yeni şifrə qoymaq (e-poçt göndərilmir) */
+export function ResetPasswordPage() {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const { data } = await api.post<AuthResponse>('/auth/reset-password', { email, code, newPassword });
+      signIn(data.token, data.user);
+    } catch (err) {
+      setError(getErrorMessage(err));
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthCard title="Şifrəni bərpa edin" subtitle="Mentorunuzdan şifrə sıfırlama kodu alın və yeni şifrə təyin edin">
+      {error && <div className={errorBoxClass} role="alert">{error}</div>}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="reset-email" className={labelClass}>E-poçt</label>
+          <input id="reset-email" type="email" required autoComplete="username" value={email}
+            onChange={(e) => setEmail(e.target.value)} placeholder="ad@example.com" className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="reset-code" className={labelClass}>Sıfırlama kodu</label>
+          <input id="reset-code" type="text" required maxLength={40} autoComplete="one-time-code" spellCheck={false}
+            value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="RST-XXXX-XXXX"
+            className={`${inputClass} font-mono tracking-wide`} />
+          <p className={`${hintClass} mt-1.5`}>Kod 1 saat ərzində və yalnız bir dəfə işləyir.</p>
+        </div>
+        <div>
+          <label htmlFor="reset-password" className={labelClass}>Yeni şifrə</label>
+          <input id="reset-password" type="password" required minLength={8} maxLength={128} autoComplete="new-password"
+            value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputClass} />
+          <p className={`${hintClass} mt-1.5`}>Ən azı 8 simvol. Digər cihazlardakı sessiyalar bağlanacaq.</p>
+        </div>
+        <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
+          {loading ? 'Gözləyin...' : 'Şifrəni yenilə və daxil ol'}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-muted">
+        Mentorsunuz? Proqram koordinatoruna müraciət edin.
+      </p>
+      <p className="mt-2 text-center text-sm text-muted">
+        <Link to={PATHS.login} className={linkClass}>Girişə qayıt</Link>
+      </p>
     </AuthCard>
   );
 }
