@@ -23,5 +23,6 @@ npm-debug.log*
 Thumbs.db
 *.swp
 
-# Claude Code yerli ayarları
-.claude/settings.local.json
+# Yerli alət qovluqları (Claude Code, Impeccable): git-ə düşmür
+.claude/
+.impeccable/
