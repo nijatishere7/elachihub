@@ -14,7 +14,8 @@
     "transfer-mentees": "tsx src/scripts/transferMentees.ts",
     "delete-user": "tsx src/scripts/deleteUser.ts",
     "deactivate-user": "tsx src/scripts/deactivateUser.ts",
-    "report": "tsx src/scripts/report.ts"
+    "report": "tsx src/scripts/report.ts",
+    "cleanup-files": "tsx src/scripts/cleanupFiles.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

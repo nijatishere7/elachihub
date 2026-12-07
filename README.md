@@ -143,7 +143,8 @@ Bu əmr yaddaşdakı müvəqqəti MongoDB ilə serveri işə salır və 3 mentor
 | `npm run transfer-mentees -- --mentee menti@x.az --to yeni@x.az` | Yalnız bir mentini köçürür |
 | `npm run deactivate-user -- --email ad@example.com [--undo]` | Hesabı silmədən bağlayır (giriş qadağan, tarixçə qalır). Mentoru bağlamazdan əvvəl mentiləri köçürün |
 | `npm run report [-- --out hesabat.csv]` | Bütün qruplar üzrə irəliləyiş: ekranda xülasə, istəyə görə CSV (Excel üçün) |
-| `npm run delete-user -- --email ad@example.com --yes` | İstifadəçini və ona aid tapşırıqları silir |
+| `npm run delete-user -- --email ad@example.com --yes` | İstifadəçini, ona aid tapşırıqları və onların fayllarını silir |
+| `npm run cleanup-files [-- --yes]` | Yüklənib heç yerə bağlanmamış (24 saatdan köhnə) Cloudinary fayllarını göstərir; `--yes` ilə silir |
 
 ## Testlər
 
