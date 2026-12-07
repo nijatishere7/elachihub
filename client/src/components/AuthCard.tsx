@@ -5,7 +5,7 @@ import { Wordmark } from './Wordmark';
 /** Giriş, qeydiyyat, gözləmə kimi tək kartlı səhifələr üçün ümumi çərçivə */
 export function AuthCard({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-ground text-ink flex flex-col items-center justify-center gap-6 p-4">
+    <div className="min-h-dvh bg-ground text-ink flex flex-col items-center justify-center gap-6 p-4 safe-x">
       <Wordmark className="text-2xl" />
       <main className={`w-full max-w-md p-6 sm:p-8 ${panelClass}`}>
         <div className="mb-6">

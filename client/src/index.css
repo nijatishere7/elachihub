@@ -76,6 +76,11 @@
 
 @layer base {
   html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Fokuslanan sahə və #keçidlər yapışqan başlığın altında qalmasın (telefonda başlıq 2 sətirdir) */
+    scroll-padding-top: calc(7rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(1rem + env(safe-area-inset-bottom));
     background: var(--c-ground);
     color: var(--c-ink);
     font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -101,4 +106,42 @@
   .nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/*
+ * Mobil formalar. Laysız (unlayered) yazılıb ki, Tailwind-in text-sm kimi utility siniflərini üstələsin.
+ * iOS Safari 16px-dən kiçik şriftli sahəyə toxunanda ekranı böyüdür; telefonda bütün sahələr 16px olur.
+ */
+@media (min-width: 640px) {
+  html {
+    scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 639.98px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* iOS: tarix sahəsinin daxili eni konteynerdən böyük ola bilir və dəyər ortalanır */
+input[type="datetime-local"],
+input[type="date"] {
+  min-width: 0;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* PWA (Əsas ekrana əlavə): çentik, status zolağı və ana səhifə xətti altında məzmun qalmasın */
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }

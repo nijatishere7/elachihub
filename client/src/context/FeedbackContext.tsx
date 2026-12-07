@@ -73,7 +73,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <FeedbackContext.Provider value={value}>
       {children}
 
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-[min(24rem,calc(100vw-2rem))]" aria-live="polite">
+      <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex flex-col gap-2 w-[min(24rem,calc(100vw-2rem))]" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -87,7 +87,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             ) : (
               <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-primary-ink" aria-hidden />
             )}
-            <span className="flex-1">{t.text}</span>
+            <span className="min-w-0 flex-1 break-words">{t.text}</span>
             <button type="button" onClick={() => dismiss(t.id)} aria-label="Bağla" className="rounded opacity-70 hover:opacity-100">
               <X className="w-4 h-4" />
             </button>
@@ -129,13 +129,13 @@ function ConfirmDialog({
         onClose(false);
       }}
       onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}
-      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-12px_rgb(0_0_0/0.35)] backdrop:bg-black/40"
+      className="m-auto w-[min(24rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border border-line bg-surface p-6 text-ink shadow-[0_24px_48px_-12px_rgb(0_0_0/0.35)] backdrop:bg-black/40"
     >
       <div className="flex items-start gap-3">
         {danger && <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-danger-ink" aria-hidden />}
-        <div>
-          <h2 id="confirm-title" className="font-semibold text-base">{title}</h2>
-          {message && <p id="confirm-message" className="mt-1.5 text-sm text-muted">{message}</p>}
+        <div className="min-w-0 flex-1">
+          <h2 id="confirm-title" className="font-semibold text-base break-words">{title}</h2>
+          {message && <p id="confirm-message" className="mt-1.5 text-sm text-muted break-words">{message}</p>}
         </div>
       </div>
       <div className="mt-6 flex justify-end gap-2">

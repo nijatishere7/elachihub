@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="min-h-screen bg-ground text-ink flex items-center justify-center p-4">
+      <div className="min-h-dvh bg-ground text-ink flex items-center justify-center p-4">
         <div className={`max-w-md text-center p-8 ${panelClass}`}>
           <h1 className="text-lg font-semibold">Gözlənilməz xəta baş verdi</h1>
           <p className="mt-2 text-sm text-muted">

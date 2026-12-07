@@ -18,7 +18,7 @@ export function ProgressHistory({ history }: { history: HistoryEntry[] }) {
   if (history.length === 0) return null;
 
   return (
-    <div>
+    <div className={open ? 'w-full' : undefined}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

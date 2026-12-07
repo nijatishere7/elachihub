@@ -41,7 +41,8 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
   };
 
   return (
-    <div>
+    // Açıq olanda öz sətrini tutur ki, yazı sahəsi kartın enində olsun
+    <div className={open ? 'w-full' : undefined}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}
         className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors">
         <MessageSquare className="w-4 h-4" aria-hidden />
