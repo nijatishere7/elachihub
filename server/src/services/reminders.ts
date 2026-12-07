@@ -21,7 +21,9 @@ export const runDeadlineReminders = async (now = new Date()): Promise<number> =>
   for (const t of tasks.filter((x) => x.type === 'personal' && x.status !== 'done' && !x.reminderSentAt)) {
     const res = await Task.updateOne({ _id: t._id, reminderSentAt: null }, { $set: { reminderSentAt: now } });
     if (res.modifiedCount > 0) {
-      await notify([t.creatorId], 'deadline_soon', `Şəxsi tapşırığınızın ${quote(t.title)} son tarixinə 24 saatdan az qalıb`, t._id);
+      await notify([t.creatorId], 'deadline_soon', `Şəxsi tapşırığınızın ${quote(t.title)} son tarixinə 24 saatdan az qalıb`, t._id, {
+        body: `${quote(t.title)}: 24 saatdan az qalıb`,
+      });
       sent++;
     }
   }
@@ -46,7 +48,9 @@ export const runDeadlineReminders = async (now = new Date()): Promise<number> =>
 
     const res = await TaskProgress.updateOne({ _id: row._id, reminderSentAt: null }, { $set: { reminderSentAt: now } });
     if (res.modifiedCount > 0) {
-      await notify([row.menteeId], 'deadline_soon', `${quote(task.title)} tapşırığının son tarixinə 24 saatdan az qalıb`, task._id);
+      await notify([row.menteeId], 'deadline_soon', `${quote(task.title)} tapşırığının son tarixinə 24 saatdan az qalıb`, task._id, {
+        body: `${quote(task.title)}: 24 saatdan az qalıb`,
+      });
       sent++;
     }
   }

@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import Notification, { type NotificationType } from '../models/Notification';
-import { pushToUsers, pushUrl } from './push';
+import { PUSH_TITLES, pushToUsers, pushUrl } from './push';
+
+/** Push üçün ayrıca başlıq/mətn: tətbiqdaxili mətn başlığı təkrarlayanda daha qısa mətn verilir */
+export interface PushText {
+  title?: string;
+  body?: string;
+}
 
 type Id = mongoose.Types.ObjectId | string;
 
@@ -12,7 +18,8 @@ export const notify = async (
   userIds: Id[],
   type: NotificationType,
   text: string,
-  taskId: Id | null = null
+  taskId: Id | null = null,
+  push: PushText = {}
 ): Promise<void> => {
   if (userIds.length === 0) return;
   const body = text.slice(0, 500);
@@ -22,7 +29,12 @@ export const notify = async (
     console.error('[notify] bildiriş yaradılmadı:', err);
   }
   // Gözləmirik: push xidmətlərinin cavabı sorğunu yavaşlatmasın
-  void pushToUsers(userIds, { title: 'ƏlaçıHub', body, url: pushUrl(type, taskId) }).catch((err) =>
+  const message = {
+    title: (push.title ?? PUSH_TITLES[type]).slice(0, 80),
+    body: (push.body ?? text).slice(0, 500),
+    url: pushUrl(type, taskId),
+  };
+  void pushToUsers(userIds, message).catch((err) =>
     console.error('[push] xəta:', err)
   );
 };
