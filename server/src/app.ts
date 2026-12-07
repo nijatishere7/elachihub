@@ -32,7 +32,7 @@ export const createApp = () => {
 
   // Brute-force qorunması: giriş/qeydiyyat/kod daxil etmə üçün sərt limit
   const authLimiter = limiter(20, 'Çox sayda cəhd edildi. 15 dəqiqə sonra yenidən yoxlayın.');
-  app.use(['/api/auth/login', '/api/auth/register', '/api/auth/join-mentor', '/api/auth/change-password'], authLimiter);
+  app.use(['/api/auth/login', '/api/auth/register', '/api/auth/join-mentor', '/api/auth/change-password', '/api/auth/reset-password'], authLimiter);
   app.use('/api', limiter(600, 'Çox sayda sorğu göndərildi. Bir az sonra yenidən yoxlayın.'));
 
   app.get('/api/health', (_req, res) => {

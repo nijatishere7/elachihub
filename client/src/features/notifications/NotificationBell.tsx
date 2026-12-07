@@ -22,6 +22,7 @@ const DOT: Record<NotificationType, string> = {
   join_rejected: 'bg-line-strong',
   removed_from_group: 'bg-line-strong',
   comment: 'bg-primary',
+  password_reset: 'bg-accent',
 };
 
 /** Bildirişin aparacağı səhifə */

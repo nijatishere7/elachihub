@@ -145,7 +145,8 @@ export type NotificationType =
   | 'mentee_left'
   | 'join_rejected'
   | 'removed_from_group'
-  | 'comment';
+  | 'comment'
+  | 'password_reset';
 
 export interface AppNotification {
   id: string;

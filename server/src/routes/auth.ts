@@ -5,7 +5,13 @@ import User, { type UserDoc } from '../models/User';
 import MentorInvite from '../models/MentorInvite';
 import { protect, signToken, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, parse } from '../utils/http';
-import { generateUniqueInviteCode, hashCode, normalizeCode } from '../utils/codes';
+import { timingSafeEqual } from 'node:crypto';
+import {
+  generateUniqueInviteCode,
+  hashCode,
+  normalizeCode,
+  RESET_CODE_MAX_ATTEMPTS,
+} from '../utils/codes';
 import { publicUser } from '../utils/serializers';
 import { notify } from '../services/notifications';
 
@@ -59,6 +65,17 @@ const changePasswordSchema = z.object({
 });
 
 const joinMentorSchema = z.object({ code: codeSchema });
+
+const resetPasswordSchema = z.object({
+  email: z.string({ message: 'E-poçt daxil edin' }).trim().toLowerCase().max(254),
+  code: codeSchema,
+  newPassword: passwordSchema,
+});
+
+/** Bütün uğursuz hallarda eyni cavab: e-poçtun qeydiyyatda olub-olmadığı bilinməsin */
+const INVALID_RESET = 'E-poçt və ya kod yanlışdır, ya da kodun vaxtı bitib. Mentorunuzdan yeni kod istəyin';
+
+const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const INVALID_CODE = 'Kod yanlışdır və ya vaxtı bitib';
 
@@ -131,6 +148,39 @@ router.post('/login', async (req, res) => {
   if (user.deactivatedAt) {
     throw new HttpError(403, 'Hesabınız bağlanıb. Proqram koordinatoruna müraciət edin');
   }
+
+  await authResponse(res, user);
+});
+
+// Mentorun verdiyi kodla yeni şifrə qoymaq (giriş tələb olunmur). Uğurlu olanda bütün köhnə sessiyalar bağlanır.
+router.post('/reset-password', async (req, res) => {
+  const { email, code, newPassword } = parse(resetPasswordSchema, req.body);
+  const user = await User.findOne({ email });
+  if (!user?.resetCodeHash || !user.resetCodeExpiresAt || user.resetCodeExpiresAt.getTime() < Date.now()) {
+    throw new HttpError(400, INVALID_RESET);
+  }
+
+  if (!sameHash(user.resetCodeHash, hashCode(code))) {
+    // Kodu təxmin etməyə imkan verməmək üçün bir neçə səhvdən sonra kod yanır
+    user.resetCodeAttempts += 1;
+    if (user.resetCodeAttempts >= RESET_CODE_MAX_ATTEMPTS) {
+      user.resetCodeHash = null;
+      user.resetCodeExpiresAt = null;
+    }
+    await user.save();
+    throw new HttpError(400, INVALID_RESET);
+  }
+  if (user.deactivatedAt) {
+    throw new HttpError(403, 'Hesabınız bağlanıb. Proqram koordinatoruna müraciət edin');
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+  user.mustChangePassword = false;
+  user.tokenVersion += 1;
+  user.resetCodeHash = null;
+  user.resetCodeExpiresAt = null;
+  user.resetCodeAttempts = 0;
+  await user.save();
 
   await authResponse(res, user);
 });

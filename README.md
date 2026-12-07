@@ -137,7 +137,7 @@ Bu əmr yaddaşdakı müvəqqəti MongoDB ilə serveri işə salır və 3 mentor
 |---|---|
 | `npm run mentor-invite -- --name "Ad Soyad" [--days 7]` | Yeni mentor üçün birdəfəlik dəvət kodu yaradır |
 | `npm run mentor-invite -- --list` | Yaradılmış kodları və statuslarını göstərir |
-| `npm run reset-password -- --email ad@example.com` | Müvəqqəti şifrə verir. İstifadəçi ilk girişdə şifrəsini dəyişməlidir |
+| `npm run reset-password -- --email ad@example.com` | Müvəqqəti şifrə verir (əsasən mentorlar üçün). İstifadəçi ilk girişdə şifrəsini dəyişməlidir. Mentilərin şifrəsini mentor özü bərpa edir: Qrupum → menti adının yanında açar ikonu → birdəfəlik kod (1 saat); menti giriş səhifəsində "Şifrənizi unutmusunuz?" keçidindən kodu daxil edir |
 | `npm run mentor-invite -- --revoke MNT-XXXX-XXXX` | İstifadə olunmamış dəvət kodunu dərhal ləğv edir |
 | `npm run transfer-mentees -- --from kohne@x.az --to yeni@x.az` | Mentorun bütün mentilərini başqa mentora köçürür |
 | `npm run transfer-mentees -- --mentee menti@x.az --to yeni@x.az` | Yalnız bir mentini köçürür |

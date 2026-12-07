@@ -1033,3 +1033,63 @@ describe('Push bildirişləri (Web Push)', () => {
     }
   });
 });
+
+describe('Şifrə sıfırlama: mentorun verdiyi birdəfəlik kod', () => {
+  const email = (body: { user: { email: string } }) => body.user.email;
+  const reset = (e: string, code: string, newPassword = 'YeniParol456!') =>
+    api('POST', '/auth/reset-password', { email: e, code, newPassword });
+  const issue = (menteeId: string, token: string) => api('POST', `/mentor/mentees/${menteeId}/reset-code`, undefined, token);
+
+  test('hazırlıq: iki mentor, təsdiqli menti', async () => {
+    s.rm = (await register('Mentor Re', 'mentor', await createInvite('Mentor Re'))).body;
+    s.rx = (await register('Mentor Rx', 'mentor', await createInvite('Mentor Rx'))).body;
+    s.ra = (await register('Menti Ra', 'mentee', s.rm.user.inviteCode)).body;
+    await api('POST', `/mentor/mentees/${s.ra.user.id}/approve`, undefined, s.rm.token);
+  });
+
+  test('kodu yalnız mentinin öz mentoru yarada bilər', async () => {
+    assert.equal((await issue(s.ra.user.id, s.rx.token)).status, 404);
+    assert.equal((await issue(s.ra.user.id, s.ra.token)).status, 403);
+  });
+
+  test('mentor kod yaradır, menti xəbərdar olur; kodla yeni şifrə qoyulur, köhnə sessiya bağlanır', async () => {
+    const r = await issue(s.ra.user.id, s.rm.token);
+    assert.equal(r.status, 201);
+    assert.match(r.body.code, /^RST-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+    const n = await api('GET', '/notifications', undefined, s.ra.token);
+    assert.equal(n.body.items[0].type, 'password_reset');
+
+    // Səhv e-poçt və ya səhv kod: eyni cavab
+    const wrongEmail = await reset('yoxdur@test.az', r.body.code);
+    const wrongCode = await reset(email(s.ra), 'RST-AAAA-AAAA');
+    assert.equal(wrongEmail.status, 400);
+    assert.equal(wrongCode.status, 400);
+    assert.equal(wrongEmail.body.message, wrongCode.body.message);
+    assert.equal((await reset(email(s.ra), r.body.code, 'qısa')).status, 400);
+
+    // Kiçik hərf və boşluqla da qəbul olunur
+    const ok = await reset(email(s.ra), ` ${r.body.code.toLowerCase()} `);
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.ok(ok.body.token);
+    assert.equal((await api('GET', '/auth/me', undefined, s.ra.token)).status, 401);
+    assert.equal((await api('POST', '/auth/login', { email: email(s.ra), password: 'YeniParol456!' })).status, 200);
+    // Kod birdəfəlikdir
+    assert.equal((await reset(email(s.ra), r.body.code, 'BaşqaParol789!')).status, 400);
+    s.ra.token = ok.body.token;
+  });
+
+  test('5 səhv cəhddən sonra kod yanır', async () => {
+    const r = await issue(s.ra.user.id, s.rm.token);
+    for (let i = 0; i < 5; i++) assert.equal((await reset(email(s.ra), 'RST-AAAA-AAAA')).status, 400);
+    assert.equal((await reset(email(s.ra), r.body.code)).status, 400);
+  });
+
+  test('vaxtı bitmiş kod qəbul olunmur; yeni kod köhnəsini əvəz edir', async () => {
+    const first = await issue(s.ra.user.id, s.rm.token);
+    const second = await issue(s.ra.user.id, s.rm.token);
+    assert.equal((await reset(email(s.ra), first.body.code)).status, 400);
+
+    await User.updateOne({ _id: s.ra.user.id }, { $set: { resetCodeExpiresAt: new Date(Date.now() - 1000) } });
+    assert.equal((await reset(email(s.ra), second.body.code)).status, 400);
+  });
+});

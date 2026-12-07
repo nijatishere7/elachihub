@@ -18,6 +18,10 @@ export interface IUser {
   mustChangePassword: boolean;
   // Artırıldıqda köhnə tokenlər etibarsız olur (şifrə dəyişikliyi və s.)
   tokenVersion: number;
+  // Mentorun verdiyi birdəfəlik şifrə sıfırlama kodu (hash), müddəti və səhv cəhdlər
+  resetCodeHash: string | null;
+  resetCodeExpiresAt: Date | null;
+  resetCodeAttempts: number;
   // Koordinator hesabı bağlayıbsa (təqaüd bitib, mentor ayrılıb): giriş qadağandır, tarixçə qalır
   deactivatedAt: Date | null;
   createdAt: Date;
@@ -38,6 +42,9 @@ const UserSchema = new Schema<IUser>(
     mustChangePassword: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
     deactivatedAt: { type: Date, default: null },
+    resetCodeHash: { type: String, default: null },
+    resetCodeExpiresAt: { type: Date, default: null },
+    resetCodeAttempts: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
