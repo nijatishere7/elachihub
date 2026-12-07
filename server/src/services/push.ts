@@ -35,6 +35,25 @@ export const pusher = {
   },
 };
 
+/**
+ * Push başlığı: nə baş verdiyini deyir. Tətbiq adı başlıqda olmur, çünki iOS özü "from ƏlaçıHub" əlavə edir,
+ * digər sistemlər də tətbiqin adını/ikonunu ayrıca göstərir.
+ */
+export const PUSH_TITLES: Record<NotificationType, string> = {
+  task_assigned: 'Yeni tapşırıq',
+  deadline_changed: 'Son tarix dəyişdi',
+  deadline_soon: 'Son tarix yaxınlaşır',
+  task_submitted: 'Yeni təhvil',
+  task_approved: 'Tapşırıq təsdiqləndi',
+  changes_requested: 'Düzəliş istənilir',
+  join_request: 'Yeni qoşulma sorğusu',
+  join_approved: 'Qrupa qəbul olundunuz',
+  mentee_left: 'Menti qrupdan çıxdı',
+  join_rejected: 'Sorğu qəbul edilmədi',
+  removed_from_group: 'Qrupdan çıxarıldınız',
+  comment: 'Yeni şərh',
+};
+
 /** Bildirişin açacağı səhifə (client-dəki NotificationBell ilə eyni qayda) */
 export const pushUrl = (type: NotificationType, taskId: Id | null): string => {
   if (type === 'join_request' || type === 'mentee_left') return '/qrupum';

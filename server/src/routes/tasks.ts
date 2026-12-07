@@ -154,6 +154,7 @@ router.post('/', async (req: AuthRequest, res) => {
   let fields: Record<string, unknown> = { type: 'personal' };
   let recipients: unknown[] = [];
   let notice = (title: string) => title;
+  let pushTitle: string | undefined;
 
   if (data.type !== 'personal') {
     if (user.role !== 'mentor') {
@@ -170,6 +171,7 @@ router.post('/', async (req: AuthRequest, res) => {
       fields = { type: 'group', mentorId: user._id, memberIds: subset };
       recipients = subset.length > 0 ? subset : mentees.map((m) => m._id);
       notice = (title) => `Yeni qrup tapşırığı: ${title}`;
+      pushTitle = 'Yeni qrup tapşırığı';
     } else {
       if (!data.assignedToId) {
         throw new HttpError(400, 'Fərdi tapşırıq üçün menti seçilməlidir');
@@ -181,6 +183,7 @@ router.post('/', async (req: AuthRequest, res) => {
       fields = { type: 'private', mentorId: user._id, assignedToId: data.assignedToId };
       recipients = [data.assignedToId];
       notice = (title) => `Sizə fərdi tapşırıq verildi: ${title}`;
+      pushTitle = 'Yeni fərdi tapşırıq';
     }
   }
 
@@ -200,7 +203,7 @@ router.post('/', async (req: AuthRequest, res) => {
   // Seriyada bir bildiriş kifayətdir, hər həftə üçün ayrıca yox
   const first = created[0];
   const label = count > 1 ? `${quote(data.title)} (${count} həftəlik seriya)` : quote(first.title);
-  await notify(recipients as string[], 'task_assigned', notice(label), first._id);
+  await notify(recipients as string[], 'task_assigned', notice(label), first._id, { title: pushTitle, body: label });
 
   res.status(201).json(count > 1 ? created.map(taskJson) : taskJson(first));
 });
@@ -388,7 +391,10 @@ router.patch('/:id', async (req: AuthRequest, res) => {
     await TaskProgress.deleteMany({ taskId: task._id });
     await Notification.deleteMany({ taskId: task._id, userId: previousAssignee });
     await ensureProgressRows(task._id, [task.assignedToId!]);
-    await notify([task.assignedToId!], 'task_assigned', `Sizə fərdi tapşırıq verildi: ${quote(task.title)}`, task._id);
+    await notify([task.assignedToId!], 'task_assigned', `Sizə fərdi tapşırıq verildi: ${quote(task.title)}`, task._id, {
+      title: 'Yeni fərdi tapşırıq',
+      body: quote(task.title),
+    });
   }
 
   if (deadlineChanged && task.type !== 'personal' && !assigneeChanged) {
@@ -399,7 +405,8 @@ router.patch('/:id', async (req: AuthRequest, res) => {
       rows.map((r) => r.menteeId),
       'deadline_changed',
       `${quote(task.title)} tapşırığının son tarixi dəyişdirildi`,
-      task._id
+      task._id,
+      { body: quote(task.title) }
     );
   }
 
@@ -443,7 +450,8 @@ router.post('/:id/submit', async (req: AuthRequest, res) => {
     [task.mentorId!],
     'task_submitted',
     `${user.fullName} ${quote(task.title)} tapşırığını təhvil verdi${late ? ' (gecikmə ilə)' : ''}`,
-    task._id
+    task._id,
+    { body: `${user.fullName}: ${quote(task.title)}${late ? ' (gecikmə ilə)' : ''}` }
   );
 
   res.json({ taskId: task._id, progress: serializeProgress(updated, task.deadline) });
@@ -494,7 +502,8 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
     decision === 'approve'
       ? `Mentorunuz ${quote(task.title)} tapşırığını təsdiqlədi`
       : `Mentorunuz ${quote(task.title)} tapşırığında düzəliş istəyir`,
-    task._id
+    task._id,
+    { body: quote(task.title) }
   );
 
   res.json({ taskId: task._id, menteeId: mentee._id.toString(), progress: serializeProgress(updated, task.deadline) });
@@ -531,11 +540,13 @@ router.post('/:id/comments', async (req: AuthRequest, res) => {
     { new: true }
   );
 
+  const snippet = text.length > 80 ? `${text.slice(0, 77)}...` : text;
   await notify(
     [recipient as string],
     'comment',
-    `${user.fullName} ${quote(task.title)} tapşırığına şərh yazdı: ${text.length > 80 ? `${text.slice(0, 77)}...` : text}`,
-    task._id
+    `${user.fullName} ${quote(task.title)} tapşırığına şərh yazdı: ${snippet}`,
+    task._id,
+    { body: `${user.fullName} · ${quote(task.title)}: ${snippet}` }
   );
   res.status(201).json(serializeProgress(updated, task.deadline));
 });

@@ -70,7 +70,8 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'ƏlaçıHub', {
+    // Başlıqda tətbiq adı yoxdur: iOS özü "from ƏlaçıHub" əlavə edir
+    self.registration.showNotification(data.title || 'Yeni bildiriş', {
       body: data.body || '',
       icon: '/icon-192.png',
       data: { url: data.url || '/' },

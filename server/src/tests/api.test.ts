@@ -978,10 +978,38 @@ describe('Push bildirişləri (Web Push)', () => {
 
     const got = sent.find((x) => x.endpoint === fcm('pa'));
     assert.ok(got, 'push göndərilmədi');
-    assert.equal(got.msg.title, 'ƏlaçıHub');
-    assert.match(got.msg.body, /Esse yaz/);
+    // Başlıq nə baş verdiyini deyir, tətbiq adını təkrarlamır (iOS "from ƏlaçıHub" əlavə edir)
+    assert.equal(got.msg.title, 'Yeni qrup tapşırığı');
+    assert.equal(got.msg.body, '"Esse yaz"');
     assert.equal(got.msg.url, `/?tapsiriq=${t.body._id}`);
     assert.equal(await PushSubscription.countDocuments({ endpoint: fcm('dead') }), 0);
+  });
+
+  test('hər bildiriş növünün öz başlığı var; mətn başlığı təkrarlamır', async () => {
+    assert.equal((await api('POST', '/push/subscriptions', { endpoint: fcm('pm'), keys }, s.pm.token)).status, 201);
+    const last = async (endpoint: string, n: number) => {
+      await settle(() => sent.filter((x) => x.endpoint === endpoint).length >= n);
+      return sent.filter((x) => x.endpoint === endpoint)[n - 1]?.msg;
+    };
+    const count = (endpoint: string) => sent.filter((x) => x.endpoint === endpoint).length;
+
+    let n = count(fcm('pa'));
+    const t = await api('POST', '/tasks', { title: 'Plan', type: 'private', assignedToId: s.pa.user.id, deadline: inHours(30) }, s.pm.token);
+    assert.equal(t.status, 201);
+    assert.deepEqual(await last(fcm('pa'), ++n), { title: 'Yeni fərdi tapşırıq', body: '"Plan"', url: `/?tapsiriq=${t.body._id}` });
+
+    let m = count(fcm('pm'));
+    assert.equal((await api('POST', `/tasks/${t.body._id}/submit`, { submissionNote: 'Hazırdır' }, s.pa.token)).status, 200);
+    assert.deepEqual(await last(fcm('pm'), ++m), { title: 'Yeni təhvil', body: 'Menti Pa: "Plan"', url: `/?tapsiriq=${t.body._id}` });
+
+    const review = { decision: 'request_changes', menteeId: s.pa.user.id, feedback: 'Bir az da' };
+    assert.equal((await api('POST', `/tasks/${t.body._id}/review`, review, s.pm.token)).status, 200);
+    assert.deepEqual(await last(fcm('pa'), ++n), { title: 'Düzəliş istənilir', body: '"Plan"', url: `/?tapsiriq=${t.body._id}` });
+
+    assert.equal((await api('POST', `/tasks/${t.body._id}/comments`, { text: 'Sualım var' }, s.pa.token)).status, 201);
+    assert.deepEqual(await last(fcm('pm'), ++m), { title: 'Yeni şərh', body: 'Menti Pa · "Plan": Sualım var', url: `/?tapsiriq=${t.body._id}` });
+
+    assert.ok(sent.every((x) => !x.msg.title.includes('ƏlaçıHub')));
   });
 
   test('eyni brauzerdə başqa hesab yazılanda abunəlik ona keçir; silmək yalnız öz abunəliyini silir', async () => {
