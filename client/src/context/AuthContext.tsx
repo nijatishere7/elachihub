@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import api, { TOKEN_KEY, UNAUTHORIZED_EVENT } from '../services/api';
+import { dropPushOnSignOut } from '../services/push';
 import type { User } from '../types';
 
 interface AuthContextValue {
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
+    dropPushOnSignOut();
     localStorage.removeItem(TOKEN_KEY);
     setSessionExpired(false);
     setUserState(null);

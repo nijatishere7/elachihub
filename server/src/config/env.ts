@@ -34,7 +34,22 @@ export const env = {
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
   // Fayl yükləmə (Cloudinary). Üçü də yoxdursa fayl əlavə etmək söndürülür, qalan hər şey işləyir.
   cloudinary: cloudinaryConfig(),
+  // Telefon/brauzer bildirişləri (Web Push). Açarlar yoxdursa söndürülür, tətbiqdaxili bildirişlər işləyir.
+  vapid: vapidConfig(),
 };
+
+function vapidConfig() {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (!publicKey && !privateKey) return null;
+  if (!publicKey || !privateKey) {
+    throw new Error('VAPID_PUBLIC_KEY və VAPID_PRIVATE_KEY birlikdə təyin olunmalıdır');
+  }
+  // Push xidməti problem olanda kimə müraciət edəcəyini bilsin: mailto: və ya https ünvanı
+  const origin = (process.env.CLIENT_ORIGIN || '').split(',')[0]?.trim();
+  const subject = process.env.VAPID_SUBJECT?.trim() || (origin?.startsWith('https://') ? origin : 'mailto:admin@example.com');
+  return { publicKey, privateKey, subject };
+}
 
 function cloudinaryConfig() {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();

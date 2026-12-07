@@ -2,6 +2,7 @@ import User from '../models/User';
 import Task from '../models/Task';
 import TaskProgress from '../models/TaskProgress';
 import Notification from '../models/Notification';
+import PushSubscription from '../models/PushSubscription';
 import { releaseFiles } from '../services/attachments';
 import { requireArg, runCli } from './_cli';
 
@@ -45,6 +46,7 @@ runCli(USAGE, { email: { type: 'string' }, yes: { type: 'boolean' } }, async (va
   await TaskProgress.deleteMany(progressFilter);
   await Notification.deleteMany({ $or: [{ userId: user._id }, { taskId: { $in: taskIds } }] });
   await Task.deleteMany({ _id: { $in: taskIds } });
+  await PushSubscription.deleteMany({ userId: user._id });
   await user.deleteOne();
   // Bazadan sonra: Cloudinary xətası istifadəçinin silinməsini dayandırmasın
   await releaseFiles(files);

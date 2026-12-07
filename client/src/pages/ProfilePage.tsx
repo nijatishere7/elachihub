@@ -5,6 +5,7 @@ import { useFeedback } from '../context/FeedbackContext';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { hintClass, inputClass, labelClass, panelClass, secondaryButtonClass } from '../components/ui';
 import type { User } from '../types';
+import { PushSettings } from '../features/notifications/PushSettings';
 
 export function ProfilePage() {
   const user = useCurrentUser();
@@ -30,6 +31,8 @@ export function ProfilePage() {
         <p className={`${hintClass} mt-1 mb-4`}>Şifrə dəyişdikdə digər cihazlardakı sessiyalar bağlanır.</p>
         <ChangePasswordForm onDone={() => success('Şifrə dəyişdirildi')} />
       </section>
+
+      <PushSettings />
 
       {user.role === 'mentee' && <ChangeMentorSection user={user} />}
     </div>
