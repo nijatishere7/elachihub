@@ -7,6 +7,13 @@ import { AuthProvider } from './context/AuthContext';
 import { FeedbackProvider } from './context/FeedbackContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
+// Yalnız production-da: dev serverdə keş köhnə kodu göstərməsin
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

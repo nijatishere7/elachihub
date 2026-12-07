@@ -8,6 +8,8 @@ interface AuthContextValue {
   loading: boolean;
   /** Sessiya istifadə zamanı bitibsə giriş səhifəsində bildiriş göstərmək üçün */
   sessionExpired: boolean;
+  /** Açılışda server əlçatmaz idi (internet yoxdur): token saxlanıb, giriş səhifəsi göstərilmir */
+  offline: boolean;
   signIn: (token: string, user: User) => void;
   signOut: () => void;
   setUser: (user: User) => void;
@@ -20,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => !!localStorage.getItem(TOKEN_KEY));
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return;
@@ -27,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .get<User>('/auth/me')
       .then(({ data }) => setUserState(data))
       // 401-də token api.ts interceptor-u tərəfindən silinir; şəbəkə xətasında saxlanılır ki, yeniləmə kifayət etsin
-      .catch(() => {})
+      .catch((err) => setOffline(!err?.response))
       .finally(() => setLoading(false));
   }, []);
 
@@ -61,8 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, sessionExpired, signIn, signOut, setUser: setUserState, refresh }),
-    [user, loading, sessionExpired, signIn, signOut, refresh]
+    () => ({ user, loading, sessionExpired, offline, signIn, signOut, setUser: setUserState, refresh }),
+    [user, loading, sessionExpired, offline, signIn, signOut, refresh]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
