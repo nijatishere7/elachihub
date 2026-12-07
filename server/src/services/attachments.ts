@@ -29,7 +29,7 @@ const MB = 1024 * 1024;
 /** Cloudinary pulsuz planı: şəkil və sənəd ≤10 MB; video üçün aylıq limiti qorumaq məqsədilə 50 MB */
 export const SIZE_LIMITS: Record<FileKind, number> = { image: 10 * MB, video: 50 * MB, raw: 10 * MB };
 export const MAX_FILES = 5;
-const FOLDER = 'elachihub';
+export const FOLDER = 'elachihub';
 
 /** Cloudinary şəkil/video formatları (jpeg → jpg) */
 const FORMATS: Record<'image' | 'video', string[]> = { image: ['jpg', 'png', 'webp'], video: ['mp4', 'webm', 'mov'] };
@@ -143,14 +143,18 @@ export const serializeAttachments = (list: IAttachment[] | undefined | null) =>
     downloadUrl: storage.enabled ? storage.url(a.publicId, a.kind, a.format, true) : '',
   }));
 
+/** Fayl hələ hansısa tapşırıq və ya təhvildədir? */
+export const isFileUsed = async (publicId: string): Promise<boolean> =>
+  Boolean(
+    (await Task.exists({ 'attachments.publicId': publicId })) ||
+      (await TaskProgress.exists({ 'attachments.publicId': publicId }))
+  );
+
 /** Artıq heç bir tapşırıq/təhvildə istifadə olunmayan faylları Cloudinary-dən silir (seriya surətləri faylı paylaşa bilər) */
 export const releaseFiles = async (list: IAttachment[]): Promise<void> => {
   if (!storage.enabled) return;
   for (const a of list) {
-    const used =
-      (await Task.exists({ 'attachments.publicId': a.publicId })) ||
-      (await TaskProgress.exists({ 'attachments.publicId': a.publicId }));
-    if (used) continue;
+    if (await isFileUsed(a.publicId)) continue;
     // Silinmə alınmasa, tapşırıq əməliyyatı dayanmır; fayl yetim qalır
     await storage.destroy(a.publicId, a.kind).catch((err) => console.error('[storage] silinmədi:', a.publicId, err));
   }

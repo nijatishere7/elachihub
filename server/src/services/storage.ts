@@ -58,6 +58,24 @@ export const storage = {
     });
   },
 
+  /** Qovluqdakı bütün fayllar (təmizləmə skripti üçün) */
+  async list(prefix: string, kind: FileKind): Promise<{ publicId: string; createdAt: Date }[]> {
+    const out: { publicId: string; createdAt: Date }[] = [];
+    let cursor: string | undefined;
+    do {
+      const r = await cloudinary.api.resources({
+        type: 'authenticated',
+        resource_type: kind,
+        prefix,
+        max_results: 500,
+        next_cursor: cursor,
+      });
+      for (const f of r.resources) out.push({ publicId: f.public_id, createdAt: new Date(f.created_at) });
+      cursor = r.next_cursor;
+    } while (cursor);
+    return out;
+  },
+
   async destroy(publicId: string, kind: FileKind): Promise<void> {
     await cloudinary.uploader.destroy(publicId, { resource_type: kind, type: 'authenticated', invalidate: true });
   },
