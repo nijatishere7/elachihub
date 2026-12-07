@@ -126,12 +126,37 @@
 }
 
 /* iOS: tarix sahəsinin daxili eni konteynerdən böyük ola bilir və dəyər ortalanır */
+/* Tarix/vaxt sahələri digər sahələr kimi tam en tutsun, sağa daşmasın */
+input[type="date"],
+input[type="time"],
 input[type="datetime-local"],
-input[type="date"] {
+input[type="month"],
+input[type="week"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
+}
+/* iOS WebKit: native görünüş width-i nəzərə almır və boşda hündürlüyü yığılır */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="month"],
+  input[type="week"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 2.8125rem;
+  }
 }
 input::-webkit-date-and-time-value {
   text-align: left;
+  min-height: 1.5em;
+}
+input::-webkit-datetime-edit {
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* PWA (Əsas ekrana əlavə): çentik, status zolağı və ana səhifə xətti altında məzmun qalmasın */
