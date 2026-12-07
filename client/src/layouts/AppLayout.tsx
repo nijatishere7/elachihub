@@ -50,10 +50,10 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-ground text-ink">
-      <header className="bg-surface border-b border-line sticky top-0 z-10">
+    <div className="min-h-dvh bg-ground text-ink">
+      <header className="safe-top bg-surface border-b border-line sticky top-0 z-10">
         {/* Telefonda: 1-ci sətir nişan + zəng, 2-ci sətir menyu; geniş ekranda hamısı bir sətirdə */}
-        <div className="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="safe-x max-w-6xl mx-auto py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <NavLink to={PATHS.home} aria-label="ƏlaçıHub, əsas səhifə" className="rounded order-1">
               <Wordmark />
             </NavLink>
@@ -92,7 +92,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <main className="safe-x safe-bottom max-w-6xl mx-auto pt-6 space-y-6">
         <Outlet context={{ refreshPendingCount: loadPending } satisfies LayoutContext} />
       </main>
     </div>

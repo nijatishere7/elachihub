@@ -126,8 +126,8 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
             {mentees.pending.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <div className="min-w-0">
-                  <span className="font-medium">{m.fullName}</span>
-                  <span className="text-muted ml-2 break-all">{m.email}</span>
+                  <span className="block font-medium break-words">{m.fullName}</span>
+                  <span className="block text-xs text-muted break-all">{m.email}</span>
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={busyId === m.id} onClick={() => reject(m.id, m.fullName)} className={smallSecondaryButtonClass}>

@@ -146,7 +146,7 @@ export function NotificationBell() {
           {data.items.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-muted">Hələ bildiriş yoxdur</p>
           ) : (
-            <ul className="max-h-[28rem] overflow-y-auto divide-y divide-line">
+            <ul className="max-h-[min(28rem,calc(100dvh-11rem))] overflow-y-auto overscroll-contain divide-y divide-line">
               {data.items.map((n) => (
                 <li key={n.id}>
                   <button

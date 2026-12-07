@@ -137,7 +137,7 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
               </h3>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-start gap-1.5">
               {selectable ? (
                 <select
                   value={status}
