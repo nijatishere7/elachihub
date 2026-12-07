@@ -41,6 +41,36 @@ export interface Progress {
   isLate: boolean;
   history: HistoryEntry[];
   comments: Comment[];
+  /** Təhvilə əlavə edilmiş fayllar */
+  attachments?: Attachment[];
+}
+
+export type FileKind = 'image' | 'video' | 'raw';
+
+/** Cloudinary-də saxlanan fayl; url/downloadUrl müddətli imzalı linklərdir */
+export interface Attachment {
+  publicId: string;
+  kind: FileKind;
+  name: string;
+  size: number;
+  format: string;
+  url: string;
+  downloadUrl: string;
+}
+
+/** Fayl tapşırığa/təhvilə bağlananda serverə göndərilən istinad */
+export interface AttachmentRef {
+  publicId: string;
+  kind: FileKind;
+  name: string;
+}
+
+export interface UploadConfig {
+  enabled: boolean;
+  maxFiles: number;
+  limits: Record<FileKind, number>;
+  /** uzantı → növ */
+  extensions: Record<string, FileKind>;
 }
 
 export interface Comment {
@@ -69,6 +99,8 @@ export interface TaskItem {
   assignedToId?: string | Person | null;
   /** Qrup tapşırığı: boşdursa bütün qrupa, doludursa yalnız bu mentilərə */
   memberIds?: string[];
+  /** Mentor materialları */
+  attachments?: Attachment[];
   deadline: string;
   /** Yalnız şəxsi tapşırıqlar üçün mənalıdır */
   status: TaskStatus;

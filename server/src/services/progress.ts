@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Task, { OPEN_STATUSES, groupIncludes, type TaskStatus } from '../models/Task';
 import { findApprovedMentees } from '../models/User';
 import TaskProgress, { type ITaskProgress } from '../models/TaskProgress';
+import { serializeAttachments } from './attachments';
 
 type Id = mongoose.Types.ObjectId | string;
 const oid = (id: Id) => new mongoose.Types.ObjectId(String(id));
@@ -52,6 +53,7 @@ export const serializeProgress = (p: Partial<ITaskProgress> | null | undefined, 
       by: h.by.toString(),
       at: h.at,
     })),
+    attachments: serializeAttachments(p?.attachments),
     comments: (p?.comments ?? []).map((c) => ({
       fromMentee: String(c.by) === String(p?.menteeId),
       text: c.text,

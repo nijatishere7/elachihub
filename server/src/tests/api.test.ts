@@ -17,6 +17,7 @@ import TaskProgress from '../models/TaskProgress';
 import { runMigrations } from '../config/migrations';
 import { runDeadlineReminders } from '../services/reminders';
 import { generateCode, hashCode } from '../utils/codes';
+import { storage } from '../services/storage';
 
 let mongo: MongoMemoryServer;
 let server: Server;
@@ -760,5 +761,168 @@ describe('Seçilmiş mentilər, həftəlik seriya, şərhlər, arxiv', () => {
     assert.equal(list.headers.get('x-archived-count'), '1');
     const arch = await api('GET', '/tasks?arxiv=1', undefined, s.na.token);
     assert.deepEqual(ids(arch), [p.body._id]);
+  });
+});
+
+describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı', () => {
+  // Real Cloudinary-yə sorğu getmir: saxta saxlama yaddaşda "yüklənmiş" faylları saxlayır
+  const uploaded = new Map<string, { bytes: number; format: string }>();
+  const destroyed: string[] = [];
+  const real = { ...storage };
+
+  before(() => {
+    Object.assign(storage, {
+      enabled: true,
+      signUpload: (publicId: string, kind: string) => ({ uploadUrl: `https://upload.test/${kind}`, fields: { public_id: publicId, signature: 'sig' } }),
+      inspect: async (publicId: string) => uploaded.get(publicId) ?? null,
+      url: (publicId: string, _k: string, _f: string, download = false) => `https://files.test/${publicId}${download ? '?dl=1' : ''}`,
+      destroy: async (publicId: string) => {
+        destroyed.push(publicId);
+        uploaded.delete(publicId);
+      },
+    });
+  });
+  after(() => Object.assign(storage, real));
+
+  /** İmza alır və faylı "yükləyir" (saxta saxlamaya yazır) */
+  const upload = async (token: string, name: string, mime: string, bytes: number, format = name.split('.').pop()!) => {
+    const r = await api('POST', '/uploads/sign', { name, size: bytes, mime }, token);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    uploaded.set(r.body.publicId, { bytes, format: format === 'jpeg' ? 'jpg' : format });
+    return { publicId: r.body.publicId as string, kind: r.body.kind as string, name };
+  };
+
+  test('hazırlıq: mentor, 2 menti və başqa qrupdan menti', async () => {
+    const mentor = await register('Mentor Fa', 'mentor', await createInvite('Mentor Fa'));
+    s.mf = mentor.body;
+    for (const key of ['fa', 'fb'] as const) {
+      s[key] = (await register(`Menti ${key.toUpperCase()}z`, 'mentee', mentor.body.user.inviteCode)).body;
+      await api('POST', `/mentor/mentees/${s[key].user.id}/approve`, undefined, s.mf.token);
+    }
+    const other = await register('Mentor Fo', 'mentor', await createInvite('Mentor Fo'));
+    s.fo = (await register('Menti Foz', 'mentee', other.body.user.inviteCode)).body;
+    await api('POST', `/mentor/mentees/${s.fo.user.id}/approve`, undefined, other.body.token);
+    const cfg = await api('GET', '/uploads/config', undefined, s.fa.token);
+    assert.equal(cfg.body.enabled, true);
+    assert.equal(cfg.body.maxFiles, 5);
+  });
+
+  test('icazəsiz fayl, uyğunsuz MIME və böyük ölçü rədd edilir', async () => {
+    const exe = await api('POST', '/uploads/sign', { name: 'setup.exe', size: 100, mime: 'application/x-msdownload' }, s.mf.token);
+    assert.equal(exe.status, 400);
+    const fake = await api('POST', '/uploads/sign', { name: 'şəkil.png', size: 100, mime: 'text/html' }, s.mf.token);
+    assert.equal(fake.status, 400);
+    const big = await api('POST', '/uploads/sign', { name: 'video.mp4', size: 80 * 1024 * 1024, mime: 'video/mp4' }, s.mf.token);
+    assert.equal(big.status, 400);
+    assert.match(big.body.message, /50 MB/);
+    const ok = await api('POST', '/uploads/sign', { name: 'Plan.PDF', size: 2048, mime: 'application/pdf' }, s.mf.token);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.kind, 'raw');
+    assert.ok(ok.body.publicId.startsWith(`elachihub/${s.mf.user.id}/`) && ok.body.publicId.endsWith('.pdf'));
+  });
+
+  test('mentor tapşırığa material əlavə edir; yalnız qrup mentisi linki görür', async () => {
+    const pdf = await upload(s.mf.token, 'Plan.pdf', 'application/pdf', 4000);
+    const img = await upload(s.mf.token, 'nümunə.jpg', 'image/jpeg', 9000);
+    const t = await api('POST', '/tasks', { title: 'Materiallı iş', type: 'group', deadline: inHours(30), attachments: [pdf, img] }, s.mf.token);
+    assert.equal(t.status, 201, JSON.stringify(t.body));
+    assert.equal(t.body.attachments.length, 2);
+    assert.equal(t.body.attachments[0].size, 4000);
+    s.ftask = t.body;
+
+    const mine = await api('GET', '/tasks', undefined, s.fa.token);
+    const seen = mine.body.find((x: { _id: string }) => x._id === t.body._id);
+    assert.equal(seen.attachments[1].url, `https://files.test/${img.publicId}`);
+    assert.equal(seen.attachments[1].downloadUrl, `https://files.test/${img.publicId}?dl=1`);
+
+    const stranger = await api('GET', '/tasks', undefined, s.fo.token);
+    assert.ok(!stranger.body.some((x: { _id: string }) => x._id === t.body._id));
+  });
+
+  test('başqasının faylı, yüklənməmiş fayl, saxta format və limitdən çox fayl bağlanmır', async () => {
+    const theirs = await upload(s.fa.token, 'menti.pdf', 'application/pdf', 100);
+    const steal = await api('PATCH', `/tasks/${s.ftask._id}`, { attachments: [theirs] }, s.mf.token);
+    assert.equal(steal.status, 400);
+
+    const missing = await api('PATCH', `/tasks/${s.ftask._id}`,
+      { attachments: [{ publicId: `elachihub/${s.mf.user.id}/yoxdur.pdf`, kind: 'raw', name: 'yoxdur.pdf' }] }, s.mf.token);
+    assert.equal(missing.status, 400);
+
+    const disguised = await upload(s.mf.token, 'şəkil.png', 'image/png', 100, 'gif');
+    const bad = await api('PATCH', `/tasks/${s.ftask._id}`, { attachments: [disguised] }, s.mf.token);
+    assert.equal(bad.status, 400);
+    assert.ok(destroyed.includes(disguised.publicId));
+
+    const many = [];
+    for (let i = 0; i < 6; i++) many.push(await upload(s.mf.token, `f${i}.pdf`, 'application/pdf', 10));
+    const tooMany = await api('PATCH', `/tasks/${s.ftask._id}`, { attachments: many }, s.mf.token);
+    assert.equal(tooMany.status, 400);
+  });
+
+  test('mentor bir materialı çıxarır: fayl Cloudinary-dən silinir, qalan dəyişmir', async () => {
+    const keep = s.ftask.attachments[0];
+    const drop = s.ftask.attachments[1];
+    const r = await api('PATCH', `/tasks/${s.ftask._id}`, { attachments: [keep] }, s.mf.token);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.attachments.map((a: { publicId: string }) => a.publicId), [keep.publicId]);
+    assert.ok(destroyed.includes(drop.publicId));
+    assert.ok(!destroyed.includes(keep.publicId));
+  });
+
+  test('menti yalnız fayl ilə təhvil verir; mentor faylı görür, başqa menti görmür', async () => {
+    const empty = await api('POST', `/tasks/${s.ftask._id}/submit`, { submissionNote: '' }, s.fa.token);
+    assert.equal(empty.status, 400);
+
+    const vid = await upload(s.fa.token, 'təqdimat.mp4', 'video/mp4', 20 * 1024 * 1024);
+    const sub = await api('POST', `/tasks/${s.ftask._id}/submit`, { submissionNote: '', attachments: [vid] }, s.fa.token);
+    assert.equal(sub.status, 200, JSON.stringify(sub.body));
+    assert.equal(sub.body.progress.attachments[0].kind, 'video');
+
+    const mentorView = await api('GET', '/tasks', undefined, s.mf.token);
+    const row = mentorView.body
+      .find((x: { _id: string }) => x._id === s.ftask._id)
+      .assignees.find((a: { mentee: { _id: string } }) => a.mentee._id === s.fa.user.id);
+    assert.equal(row.attachments[0].url, `https://files.test/${vid.publicId}`);
+
+    const peer = await api('GET', '/tasks', undefined, s.fb.token);
+    const peerTask = peer.body.find((x: { _id: string }) => x._id === s.ftask._id);
+    assert.equal(peerTask.myProgress.attachments.length, 0);
+  });
+
+  test('başqa qrupun mentisi təhvilə fayl bağlaya bilmir', async () => {
+    const f = await upload(s.fo.token, 'iş.pdf', 'application/pdf', 100);
+    const r = await api('POST', `/tasks/${s.ftask._id}/submit`, { attachments: [f] }, s.fo.token);
+    assert.ok(r.status === 403 || r.status === 404);
+  });
+
+  test('tapşırıq silinəndə material və təhvil faylları silinir', async () => {
+    const taskFile = s.ftask.attachments[0].publicId;
+    const mentee = await api('GET', '/tasks', undefined, s.fa.token);
+    const menteeFile = mentee.body.find((x: { _id: string }) => x._id === s.ftask._id).myProgress.attachments[0].publicId;
+    const r = await api('DELETE', `/tasks/${s.ftask._id}`, undefined, s.mf.token);
+    assert.equal(r.status, 200);
+    assert.ok(destroyed.includes(taskFile));
+    assert.ok(destroyed.includes(menteeFile));
+  });
+
+  test('seriya surətləri faylı paylaşır: biri silinəndə fayl qalır', async () => {
+    const pdf = await upload(s.mf.token, 'seriya.pdf', 'application/pdf', 100);
+    const r = await api('POST', '/tasks', { title: 'Seriya', type: 'group', repeatWeeks: 2, deadline: inHours(30), attachments: [pdf] }, s.mf.token);
+    assert.equal(r.status, 201);
+    await api('DELETE', `/tasks/${r.body[0]._id}`, undefined, s.mf.token);
+    assert.ok(!destroyed.includes(pdf.publicId));
+    await api('DELETE', `/tasks/${r.body[1]._id}`, undefined, s.mf.token);
+    assert.ok(destroyed.includes(pdf.publicId));
+  });
+
+  test('xidmət qurulmayıbsa imza 503 qaytarır', async () => {
+    storage.enabled = false;
+    try {
+      const r = await api('POST', '/uploads/sign', { name: 'a.pdf', size: 10, mime: 'application/pdf' }, s.mf.token);
+      assert.equal(r.status, 503);
+      assert.equal((await api('GET', '/uploads/config', undefined, s.mf.token)).body.enabled, false);
+    } finally {
+      storage.enabled = true;
+    }
   });
 });

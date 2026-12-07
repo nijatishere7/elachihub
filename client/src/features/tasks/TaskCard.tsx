@@ -4,7 +4,10 @@ import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline, isoToLocalInput, localInputToIso } from '../../utils/datetime';
 import { iconButtonClass, inputClass, labelClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
-import type { MenteeProgress, TaskItem, TaskStatus, User } from '../../types';
+import type { AttachmentRef, MenteeProgress, TaskItem, TaskStatus, User } from '../../types';
+import { AttachmentList } from '../attachments/AttachmentList';
+import { AttachmentPicker } from '../attachments/AttachmentPicker';
+import { useAttachmentDraft } from '../attachments/useAttachmentDraft';
 import { LinkifiedText } from './LinkifiedText';
 import { MenteeProgressPanel } from './MenteeProgressPanel';
 import { ReviewRow } from './ReviewRow';
@@ -186,6 +189,12 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
             </p>
           )}
 
+          {(task.attachments?.length ?? 0) > 0 && (
+            <div className="mt-3">
+              <AttachmentList attachments={task.attachments} label="Tapşırığın materialları" />
+            </div>
+          )}
+
           {user.role === 'mentee' && !isPersonal && task.myProgress && (
             <MenteeProgressPanel task={task} progress={task.myProgress} now={now} run={run} />
           )}
@@ -232,7 +241,7 @@ interface EditProps {
   /** Boş deyilsə, fərdi tapşırığın mentisi dəyişdirilə bilər */
   mentees: MenteeProgress[];
   onCancel: () => void;
-  onSave: (data: { title: string; shortNote: string; deadline: string; assignedToId?: string }) => Promise<void>;
+  onSave: (data: { title: string; shortNote: string; deadline: string; assignedToId?: string; attachments: AttachmentRef[] }) => Promise<void>;
 }
 
 function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
@@ -242,6 +251,8 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
   const [note, setNote] = useState(task.shortNote ?? '');
   const [deadline, setDeadline] = useState(isoToLocalInput(task.deadline));
   const [saving, setSaving] = useState(false);
+  const files = useAttachmentDraft(task.attachments ?? []);
+  const { error } = useFeedback();
   const id = `edit-${task._id}`;
 
   return (
@@ -251,8 +262,17 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
         e.preventDefault();
         if (!title.trim() || !deadline) return;
         setSaving(true);
+        let attachments: AttachmentRef[];
+        try {
+          attachments = await files.uploadAll();
+        } catch (err) {
+          error(err instanceof Error ? err.message : 'Fayl yüklənmədi');
+          setSaving(false);
+          return;
+        }
         try {
           await onSave({
+            attachments,
             title,
             shortNote: note,
             deadline: localInputToIso(deadline),
@@ -275,6 +295,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
         <label htmlFor={`${id}-deadline`} className={labelClass}>Son tarix</label>
         <input id={`${id}-deadline`} type="datetime-local" required value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
       </div>
+      <AttachmentPicker draft={files} id={`${id}-files`} label="Materiallar" />
       {mentees.length > 0 && (
         <div>
           <label htmlFor={`${id}-mentee`} className={labelClass}>Menti</label>
@@ -289,7 +310,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
       )}
       <div className="flex gap-2">
         <button type="submit" disabled={saving} className={smallPrimaryButtonClass}>
-          {saving ? 'Saxlanılır...' : 'Yadda saxla'}
+          {files.busy ? 'Fayllar yüklənir...' : saving ? 'Saxlanılır...' : 'Yadda saxla'}
         </button>
         <button type="button" onClick={onCancel} className={smallSecondaryButtonClass}>
           Ləğv et
