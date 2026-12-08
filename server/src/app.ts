@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env';
+import { RENEWED_TOKEN_HEADER } from './middleware/auth';
 import authRoutes from './routes/auth';
 import mentorRoutes from './routes/mentor';
 import taskRoutes from './routes/tasks';
@@ -28,7 +29,7 @@ export const createApp = () => {
 
   app.set('trust proxy', env.trustProxy);
   app.use(helmet());
-  app.use(cors({ origin: env.clientOrigins, exposedHeaders: ['X-Archived-Count'] }));
+  app.use(cors({ origin: env.clientOrigins, exposedHeaders: ['X-Archived-Count', RENEWED_TOKEN_HEADER] }));
   app.use(express.json({ limit: '50kb' }));
 
   // Brute-force qorunması: giriş/qeydiyyat/kod daxil etmə üçün sərt limit

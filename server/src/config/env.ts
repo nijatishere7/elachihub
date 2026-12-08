@@ -24,7 +24,8 @@ export const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: required('MONGO_URI'),
   jwtSecret,
-  jwtExpiresIn: '7d' as const,
+  // İstifadə olunduqca yenilənir (middleware/auth.ts): yalnız 30 gün açılmayan sessiya bitir
+  jwtExpiresIn: '30d' as const,
   // Vergüllə ayrılmış icazəli frontend ünvanları
   clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
     .split(',')

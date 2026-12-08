@@ -11,7 +11,12 @@ export interface AuthRequest extends Request {
 interface TokenPayload {
   sub: string;
   tv: number;
+  iat: number;
 }
+
+/** Köhnələn token bu başlıqla yenisi ilə əvəz olunur; müştəri onu saxlayır */
+export const RENEWED_TOKEN_HEADER = 'X-Renewed-Token';
+const RENEW_AFTER_S = 24 * 3600;
 
 export const signToken = (user: UserDoc): string =>
   jwt.sign({ tv: user.tokenVersion }, env.jwtSecret, {
@@ -24,7 +29,7 @@ export const signToken = (user: UserDoc): string =>
  * Tokeni yoxlayır və istifadəçini HƏR sorğuda bazadan oxuyur.
  * Beləliklə rol, mentor əlaqəsi və şifrə dəyişikliyi dərhal qüvvəyə minir.
  */
-export const protect = async (req: AuthRequest, _res: Response, next: NextFunction): Promise<void> => {
+export const protect = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
     throw new HttpError(401, 'Giriş tələb olunur');
@@ -41,6 +46,9 @@ export const protect = async (req: AuthRequest, _res: Response, next: NextFuncti
   if (!user || user.tokenVersion !== payload.tv) {
     throw new HttpError(401, 'Sessiyanın vaxtı bitib, yenidən daxil olun');
   }
+
+  // Gündə bir dəfə yeni token: tətbiqdən istifadə edən heç vaxt çıxarılmır, şifrə dəyişikliyi isə yenə hamısını bağlayır
+  if (Date.now() / 1000 - payload.iat > RENEW_AFTER_S) res.setHeader(RENEWED_TOKEN_HEADER, signToken(user));
 
   req.user = user;
   next();
