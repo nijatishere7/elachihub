@@ -118,6 +118,8 @@ export interface MenteeProgress {
   totalTasks: number;
   awaitingReview: number;
   overdueTasks: number;
+  /** Son tarixdən sonra təhvil verilmiş işlər */
+  lateSubmissions: number;
   completionRate: number;
 }
 

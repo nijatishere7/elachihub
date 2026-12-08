@@ -408,6 +408,7 @@ describe('Təhvil və yoxlama axını', () => {
     assert.equal(m1.totalTasks, 3); // qrup + 2 fərdi
     assert.equal(m1.doneTasks, 2);
     assert.equal(m1.awaitingReview, 1);
+    assert.equal(m1.lateSubmissions, 1); // yuxarıdakı "Tələsik iş"
     assert.equal(m1.completionRate, 67);
   });
 
