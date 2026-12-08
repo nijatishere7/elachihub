@@ -76,6 +76,8 @@ export const isTaskOverdue = (task: TaskItem, user: User, now: number): boolean 
 };
 
 export type Bucket = 'review' | 'overdue' | 'today' | 'week' | 'later' | 'done';
+/** Vəziyyət zolağından açılan tək bölmə görünüşü (?bolme=review) */
+export type FocusSection = Extract<Bucket, 'review' | 'overdue'>;
 
 export const BUCKET_LABEL: Record<Bucket, string> = {
   review: 'Yoxlama gözləyir',
