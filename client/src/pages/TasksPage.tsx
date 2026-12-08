@@ -10,10 +10,11 @@ import { linkClass, panelClass, smallSecondaryButtonClass } from '../components/
 import { StatsCards } from '../features/tasks/StatsCards';
 import { TaskCard } from '../features/tasks/TaskCard';
 import { TaskCreateForm, type TaskDraft } from '../features/tasks/TaskCreateForm';
-import { BUCKET_LABEL, BUCKET_ORDER, TYPE_FILTERS, bucketOf, oldestSubmission } from '../features/tasks/taskMeta';
+import { BUCKET_LABEL, BUCKET_ORDER, TYPE_FILTERS, bucketOf, oldestSubmission, type FocusSection } from '../features/tasks/taskMeta';
 import { useNow, useTaskData } from '../features/tasks/useTaskData';
 
 const isTaskType = (v: string | null): v is TaskType => v === 'group' || v === 'private' || v === 'personal';
+const isFocusSection = (v: string | null): v is FocusSection => v === 'review' || v === 'overdue';
 
 export function TasksPage() {
   const user = useCurrentUser();
@@ -29,6 +30,18 @@ export function TasksPage() {
   const mentee = menteeId ? menteesProgress.find((m) => m.menteeId === menteeId) : undefined;
   const byMentee = menteeId ? tasks.filter((t) => t.assignees?.some((a) => a.mentee._id === menteeId)) : tasks;
   const visible = filter === 'all' ? byMentee : byMentee.filter((t) => t.type === filter);
+  const rawSection = params.get('bolme');
+  const section = isFocusSection(rawSection) ? rawSection : null;
+  const setSection = (value: FocusSection | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set('bolme', value);
+        else next.delete('bolme');
+        return next;
+      },
+      { replace: true }
+    );
 
   // Siyahı son tarixə görə sıralanıb gəlir; qruplara bölürük, yoxlama növbəsində ən köhnə təhvil birinci
   const groups = BUCKET_ORDER[user.role]
@@ -37,7 +50,7 @@ export function TasksPage() {
       if (bucket === 'review' && user.role === 'mentor') items.sort((a, b) => oldestSubmission(a) - oldestSubmission(b));
       return { bucket, items };
     })
-    .filter((g) => g.items.length > 0);
+    .filter((g) => g.items.length > 0 && (!section || g.bucket === section));
 
   // Arxiv: köhnə tamamlanmış tapşırıqlar yalnız açılanda yüklənir
   const [archive, setArchive] = useState<TaskItem[] | null>(null);
@@ -131,7 +144,7 @@ export function TasksPage() {
   return (
     <>
       <h1 className="sr-only">Tapşırıqlar</h1>
-      <StatsCards tasks={tasks} user={user} now={now} archivedCount={archivedCount} />
+      <StatsCards tasks={tasks} user={user} now={now} archivedCount={archivedCount} section={section} onSection={setSection} />
 
       {user.role === 'mentor' && !loading && menteesProgress.length === 0 && (
         <p className="p-3 rounded-lg border border-accent/40 bg-accent-soft text-sm text-accent-ink">
@@ -182,15 +195,31 @@ export function TasksPage() {
             </div>
           )}
 
+          {section && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm">
+              <span>
+                <span className="text-muted">Yalnız: </span>
+                <b className="text-primary-ink">{BUCKET_LABEL[section]}</b>
+              </span>
+              <button type="button" onClick={() => setSection(null)} className={smallSecondaryButtonClass}>
+                <X className="w-3.5 h-3.5" aria-hidden /> Hamısını göstər
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="space-y-3" aria-busy="true">
               {[0, 1, 2].map((i) => (
                 <div key={i} className={`h-28 animate-pulse ${panelClass}`} />
               ))}
             </div>
-          ) : visible.length === 0 ? (
+          ) : groups.length === 0 ? (
             <div className={`p-8 text-center text-sm text-muted ${panelClass}`}>
-              {filter === 'all'
+              {section && visible.length > 0
+                ? section === 'review'
+                  ? 'Yoxlama gözləyən iş yoxdur.'
+                  : 'Gecikən tapşırıq yoxdur.'
+                : filter === 'all'
                 ? user.role === 'mentor'
                   ? 'Hələ tapşırıq yoxdur. İlk tapşırığı "Yeni tapşırıq" formundan yaradın.'
                   : 'Hələ tapşırıq yoxdur. Mentorunuz tapşırıq verdikdə burada görünəcək.'
@@ -221,7 +250,7 @@ export function TasksPage() {
             </div>
           )}
 
-          {!loading && archivedCount > 0 && (
+          {!loading && !section && archivedCount > 0 && (
             <details className="group" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
               <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
