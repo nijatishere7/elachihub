@@ -36,7 +36,16 @@ export const env = {
   cloudinary: cloudinaryConfig(),
   // Telefon/brauzer bildirişləri (Web Push). Açarlar yoxdursa söndürülür, tətbiqdaxili bildirişlər işləyir.
   vapid: vapidConfig(),
+  // Xarici planlayıcının (cron-job.org və s.) daxili əməliyyatları işə salması üçün gizli açar. Boşsa endpoint söndürülür.
+  cronSecret: cronSecret(),
 };
+
+function cronSecret() {
+  const value = process.env.CRON_SECRET?.trim();
+  if (!value) return null;
+  if (value.length < 32) throw new Error('CRON_SECRET ən azı 32 simvol olmalıdır');
+  return value;
+}
 
 function vapidConfig() {
   const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
