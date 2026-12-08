@@ -15,7 +15,9 @@
     "delete-user": "tsx src/scripts/deleteUser.ts",
     "deactivate-user": "tsx src/scripts/deactivateUser.ts",
     "report": "tsx src/scripts/report.ts",
-    "cleanup-files": "tsx src/scripts/cleanupFiles.ts"
+    "cleanup-files": "tsx src/scripts/cleanupFiles.ts",
+    "backup": "tsx src/scripts/backup.ts",
+    "restore": "tsx src/scripts/restore.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
