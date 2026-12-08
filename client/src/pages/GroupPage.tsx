@@ -52,7 +52,7 @@ export function GroupPage() {
         ) : (
           <ul className="divide-y divide-line">
             {sorted.map((m) => (
-              <li key={m.menteeId} className="py-3 grid grid-cols-1 sm:grid-cols-[minmax(0,14rem)_1fr_15rem] items-center gap-x-6 gap-y-1.5">
+              <li key={m.menteeId} className="py-3 grid grid-cols-1 sm:grid-cols-[minmax(0,14rem)_1fr_19rem] items-center gap-x-6 gap-y-1.5">
                 <div className="min-w-0">
                   <Link to={`${PATHS.home}?menti=${m.menteeId}`}
                     className="block truncate rounded text-sm font-medium text-primary-ink underline decoration-primary-ink/30 underline-offset-2 hover:decoration-primary-ink">
@@ -68,9 +68,10 @@ export function GroupPage() {
                   <span className="nums text-sm font-semibold w-10 text-right">{m.completionRate}%</span>
                 </div>
                 <p className="nums text-sm text-muted sm:text-right">
-                  {m.doneTasks} / {m.totalTasks} təsdiqlənib
-                  {m.awaitingReview > 0 && <span className="text-accent-ink font-medium"> · {m.awaitingReview} yoxlamada</span>}
-                  {m.overdueTasks > 0 && <span className="text-danger-ink font-medium"> · {m.overdueTasks} gecikir</span>}
+                  <span className="whitespace-nowrap">{m.doneTasks} / {m.totalTasks} təsdiqlənib</span>
+                  {m.awaitingReview > 0 && <span className="text-accent-ink font-medium whitespace-nowrap"> · {m.awaitingReview} yoxlamada</span>}
+                  {m.overdueTasks > 0 && <span className="text-danger-ink font-medium whitespace-nowrap"> · {m.overdueTasks} gecikir</span>}
+                  {m.lateSubmissions > 0 && <span className="whitespace-nowrap"> · {m.lateSubmissions} gecikmiş təhvil</span>}
                 </p>
               </li>
             ))}
