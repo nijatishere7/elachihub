@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import api, { TOKEN_KEY, UNAUTHORIZED_EVENT } from '../services/api';
+import api, { DRAFT_PREFIX, TOKEN_KEY, UNAUTHORIZED_EVENT } from '../services/api';
 import { dropPushOnSignOut } from '../services/push';
 import type { User } from '../types';
 
@@ -56,6 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     dropPushOnSignOut();
     localStorage.removeItem(TOKEN_KEY);
+    // Paylaşılan cihazda növbəti istifadəçi qaralamaları görməsin
+    Object.keys(localStorage).filter((k) => k.startsWith(DRAFT_PREFIX)).forEach((k) => localStorage.removeItem(k));
     setSessionExpired(false);
     setUserState(null);
   }, []);

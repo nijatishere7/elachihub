@@ -1,6 +1,8 @@
 import axios from 'axios';
 
 export const TOKEN_KEY = 'elachihub_token';
+/** Təhvil qeydi qaralamaları: elachihub_draft_<userId>_<taskId> */
+export const DRAFT_PREFIX = 'elachihub_draft_';
 /** Sessiya bitdikdə (401) App bu hadisəni dinləyib istifadəçini çıxışa yönləndirir */
 export const UNAUTHORIZED_EVENT = 'elachihub:unauthorized';
 

@@ -5,6 +5,8 @@ import { formatDeadline } from '../../utils/datetime';
 import { inputClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
 import type { Attachment, AttachmentRef, Progress, TaskItem } from '../../types';
 import { useFeedback } from '../../context/FeedbackContext';
+import { useCurrentUser } from '../../context/AuthContext';
+import { DRAFT_PREFIX } from '../../services/api';
 import { AttachmentList } from '../attachments/AttachmentList';
 import { AttachmentPicker } from '../attachments/AttachmentPicker';
 import { useAttachmentDraft } from '../attachments/useAttachmentDraft';
@@ -121,11 +123,19 @@ interface SubmitFormProps {
 
 function SubmitForm({ taskId, initialValue, initialFiles, resubmit, lateWarning, onSubmit }: SubmitFormProps) {
   const { error } = useFeedback();
-  const [note, setNote] = useState(initialValue);
+  // Yazılan qeyd bu cihazda saxlanılır: səhifə bağlansa, internet kəsilsə də itmir (fayllar saxlanılmır)
+  const draftKey = `${DRAFT_PREFIX}${useCurrentUser().id}_${taskId}`;
+  const [restored] = useState(() => localStorage.getItem(draftKey));
+  const [note, setNoteState] = useState(restored ?? initialValue);
+  const setNote = (v: string) => {
+    setNoteState(v);
+    if (v.trim() === '' || v === initialValue) localStorage.removeItem(draftKey);
+    else localStorage.setItem(draftKey, v);
+  };
   const [saving, setSaving] = useState(false);
   const files = useAttachmentDraft(initialFiles);
-  // Siyahı telefonda qısa qalsın: forma düyməyə basanda açılır (geri götürülmüş qeyd və ya fayl varsa, açıq qalır)
-  const [open, setOpen] = useState(initialValue.trim() !== '' || initialFiles.length > 0);
+  // Siyahı telefonda qısa qalsın: forma düyməyə basanda açılır (qaralama, geri götürülmüş qeyd və ya fayl varsa, açıq qalır)
+  const [open, setOpen] = useState(restored !== null || initialValue.trim() !== '' || initialFiles.length > 0);
   const empty = note.trim() === '' && files.items.length === 0;
   const id = `submit-${taskId}`;
   const label = resubmit ? 'Yenidən təhvil ver' : 'Təhvil ver';
@@ -154,6 +164,7 @@ function SubmitForm({ taskId, initialValue, initialFiles, resubmit, lateWarning,
             return;
           }
           await onSubmit(note, attachments);
+          localStorage.removeItem(draftKey);
         } catch {
           /* xəta mesajı artıq göstərilib */
         } finally {
@@ -170,9 +181,10 @@ function SubmitForm({ taskId, initialValue, initialFiles, resubmit, lateWarning,
         onChange={(e) => setNote(e.target.value)}
         placeholder="İşin linki (Google Docs, GitHub və s.) və ya qısa izahı"
         aria-describedby={`${id}-hint`}
-        autoFocus={initialValue.trim() === ''}
+        autoFocus={initialValue.trim() === '' && restored === null}
         className={inputClass}
       />
+      {restored !== null && <p className="text-sm text-muted">Yarımçıq qalmış qeydiniz bərpa olundu.</p>}
       <AttachmentPicker draft={files} id={`${id}-files`} label="İşin faylları" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p id={`${id}-hint`} className={`text-sm ${lateWarning ? 'text-danger-ink' : 'text-muted'}`}>
