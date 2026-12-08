@@ -32,6 +32,7 @@ Admin panel yoxdur, əlaqələr kodlarla qurulur:
 - `/gozleme` (menti): mentor təsdiqini gözləmə
 - `/sifre-yenile`: müvəqqəti şifrədən sonra məcburi dəyişmə
 - `/mexfilik`: məxfilik bildirişi (hamıya açıq)
+- `/beledci`: istifadəçi bələdçisi: quraşdırma, bildirişlər, fayl limitləri, şifrə (hamıya açıq)
 
 ## Lokal işə salma
 

@@ -8,4 +8,5 @@ export const PATHS = {
   forcePassword: '/sifre-yenile',
   waiting: '/gozleme',
   privacy: '/mexfilik',
+  guide: '/beledci',
 } as const;

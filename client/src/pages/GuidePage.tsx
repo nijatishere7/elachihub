@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom';
+import { DocLayout, DocSection, docListClass } from '../components/DocLayout';
+import { linkClass } from '../components/ui';
+import { PATHS } from '../routes/paths';
+
+const SECTIONS = [
+  { id: 'qurasdirma', title: 'Telefona quraşdırma' },
+  { id: 'bildirisler', title: 'Bildirişlər' },
+  { id: 'menti', title: 'Mentilər üçün' },
+  { id: 'mentor', title: 'Mentorlar üçün' },
+  { id: 'fayllar', title: 'Fayllar' },
+  { id: 'sifre', title: 'Şifrə' },
+] as const;
+
+const title = (id: (typeof SECTIONS)[number]['id']) => SECTIONS.find((s) => s.id === id)!.title;
+
+export function GuidePage() {
+  return (
+    <DocLayout title="Bələdçi" subtitle="ƏlaçıHub-dan istifadə üçün qısa təlimat">
+      <nav aria-label="Bölmələr">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <a href={`#${s.id}`} className={linkClass}>{s.title}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <DocSection id="qurasdirma" title={title('qurasdirma')}>
+        <p>ƏlaçıHub-u telefonun əsas ekranına əlavə etsəniz, adi tətbiq kimi açılır və bildiriş ala bilir.</p>
+        <ul className={docListClass}>
+          <li><b>iPhone:</b> saytı Safari-də açın → Paylaş düyməsi → "Əsas ekrana əlavə et". Sonra ƏlaçıHub-u əsas ekrandakı ikondan açın.</li>
+          <li><b>Android:</b> saytı Chrome-da açın → sağ yuxarıdakı menyu → "Tətbiqi quraşdır" və ya "Əsas ekrana əlavə et".</li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="bildirisler" title={title('bildirisler')}>
+        <ul className={docListClass}>
+          <li>Profil səhifəsində "Telefon bildirişləri" bölməsindən aktiv edin. Brauzer icazə istəyəndə "İcazə ver" seçin.</li>
+          <li><b>iPhone-da</b> bildiriş yalnız əsas ekrana əlavə edilmiş tətbiqdə işləyir, Safari tabında yox.</li>
+          <li>Yeni tapşırıq, təhvil, yoxlama nəticəsi və şərh barədə xəbər gəlir. Son tarixə 24 saatdan az qalanda və iş hələ təhvil verilməyibsə, bir dəfə xatırlatma gəlir.</li>
+          <li>Hesabdan çıxanda bu cihaza bildirişlər dayanır. İstənilən vaxt Profil səhifəsindən söndürə bilərsiniz.</li>
+          <li>Bildiriş gəlmirsə: telefonun ayarlarında ƏlaçıHub (və ya brauzer) üçün bildirişlərin açıq olduğunu yoxlayın.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="menti" title={title('menti')}>
+        <ul className={docListClass}>
+          <li><b>Qeydiyyat:</b> mentorunuzun qrup kodu (ELC-...) ilə qeydiyyatdan keçin. Mentor sorğunuzu təsdiqləyəndən sonra tapşırıqlar görünür.</li>
+          <li><b>Təhvil:</b> tapşırıqda "Təhvil ver" düyməsinə basın, işin linkini və ya qısa izahını yazın, lazım olsa fayl əlavə edin.</li>
+          <li><b>Yoxlama:</b> mentor işi təsdiqləyir və ya düzəliş istəyir. Düzəliş istənibsə, rəyi oxuyub yenidən təhvil verin.</li>
+          <li>Yazdığınız təhvil qeydi bu cihazda yadda qalır: səhifə bağlansa və ya internet kəsilsə, növbəti açılışda bərpa olunur. Fayllar isə yenidən seçilməlidir.</li>
+          <li>Son tarix keçəndən sonra da təhvil vermək olar, amma iş "gecikmə ilə" kimi qeyd olunur.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="mentor" title={title('mentor')}>
+        <ul className={docListClass}>
+          <li><b>Qrup kodu:</b> Qrupum səhifəsindədir. Mentilər bu kodla qoşulur, siz sorğunu təsdiqləyirsiniz.</li>
+          <li><b>Yoxlama:</b> Tapşırıqlar səhifəsində "iş yoxlamanızı gözləyir" yazısına basın: yalnız yoxlanmamış işlər qalır, ən köhnə təhvil birinci. Düzəliş istəyəndə rəy yazmaq məcburidir.</li>
+          <li><b>Tapşırıq növləri:</b> qrup (bütün qrupa və ya seçilmiş mentilərə), fərdi (bir mentiyə), şəxsi (yalnız özünüz üçün).</li>
+          <li>Tamamlanmış və son tarixindən 14 gün keçmiş tapşırıqlar siyahının altındakı Arxivə keçir.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="fayllar" title={title('fayllar')}>
+        <p>Bir tapşırığa və ya təhvilə ən çox 5 fayl əlavə etmək olar.</p>
+        <ul className={docListClass}>
+          <li><b>Şəkil</b> (jpg, png, webp): ən çox 10 MB</li>
+          <li><b>Sənəd</b> (pdf, doc, docx, ppt, pptx, xls, xlsx, zip): ən çox 10 MB</li>
+          <li><b>Video</b> (mp4, webm, mov): ən çox 50 MB</li>
+        </ul>
+        <p>Böyük fayllar üçün Google Drive və ya oxşar xidmətə yükləyib linkini təhvil qeydinə yazın.</p>
+      </DocSection>
+
+      <DocSection id="sifre" title={title('sifre')}>
+        <ul className={docListClass}>
+          <li><b>Mentilər:</b> şifrəni unutmusunuzsa, mentorunuzdan sıfırlama kodu (RST-...) istəyin və giriş səhifəsindəki "<Link to={PATHS.resetPassword} className={linkClass}>Şifrənizi unutmusunuz?</Link>" keçidindən yeni şifrə qoyun. Kod 1 saat ərzində və bir dəfə işləyir.</li>
+          <li><b>Mentorlar:</b> şifrəni unutmusunuzsa, proqram koordinatoruna müraciət edin.</li>
+          <li>Şifrəni Profil səhifəsindən dəyişə bilərsiniz. Dəyişəndə digər cihazlardakı sessiyalar bağlanır.</li>
+        </ul>
+      </DocSection>
+
+      <p className="text-muted">
+        Məlumatlarınızın necə saxlandığı: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
+      </p>
+    </DocLayout>
+  );
+}
