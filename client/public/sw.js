@@ -1,7 +1,7 @@
 // ƏlaçıHub service worker: tətbiq qabığını keşləyir ki, PWA internetsiz də açılsın.
 // API və Cloudinary sorğularına toxunmur (başqa origin): məlumat həmişə şəbəkədən gəlir.
-// Versiyanı dəyişəndə köhnə keş silinir.
-const CACHE = 'elachihub-v1';
+// __BUILD_ID__ hər build-də faylların hash-i ilə əvəz olunur (vite.config.ts): yeni deploy köhnə keşi silir.
+const CACHE = 'elachihub-__BUILD_ID__';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -45,8 +45,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Vite faylları adında hash daşıyır, dəyişmir: əvvəl keş.
-  // shortcut: köhnə deploy-ların faylları CACHE versiyası dəyişənə qədər qalır; keş böyüsə versiyanı artırın
+  // Vite faylları adında hash daşıyır, dəyişmir: əvvəl keş
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => save(req, res))));
     return;
