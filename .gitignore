@@ -26,3 +26,6 @@ Thumbs.db
 # Yerli alət qovluqları (Claude Code, Impeccable): git-ə düşmür
 .claude/
 .impeccable/
+
+# Baza ehtiyat nüsxələri (istifadəçi məlumatları var)
+backups/

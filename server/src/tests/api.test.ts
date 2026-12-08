@@ -7,6 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { connectDB, disconnectDB } from '../config/db';
 import { createApp } from '../app';
@@ -20,6 +21,7 @@ import { generateCode, hashCode } from '../utils/codes';
 import { storage } from '../services/storage';
 import { pusher, type PushMessage } from '../services/push';
 import PushSubscription from '../models/PushSubscription';
+import { exportDatabase, importDatabase, readBackup } from '../services/backup';
 
 let mongo: MongoMemoryServer;
 let server: Server;
@@ -1109,5 +1111,38 @@ describe('Şifrə sıfırlama: mentorun verdiyi birdəfəlik kod', () => {
 
     await User.updateOne({ _id: s.ra.user.id }, { $set: { resetCodeExpiresAt: new Date(Date.now() - 1000) } });
     assert.equal((await reset(email(s.ra), second.body.code)).status, 400);
+  });
+});
+
+describe('Ehtiyat nüsxəsi', () => {
+  test('export → silinmə → import bazanı tipləri ilə birgə bərpa edir', async () => {
+    const usersBefore = await User.countDocuments();
+    const tasksBefore = await Task.countDocuments();
+    const sample = await Task.findOne().lean();
+    assert.ok(sample && usersBefore > 0 && tasksBefore > 0);
+
+    const { data, counts } = await exportDatabase();
+    assert.equal(counts.users, usersBefore);
+    assert.equal(readBackup(data).meta.counts.tasks, tasksBefore);
+
+    await User.deleteMany({});
+    await Task.deleteMany({});
+    assert.equal((await api('POST', '/auth/login', { email: s.ra.user.email, password: 'YeniParol456!' })).status, 401);
+
+    const restored = await importDatabase(data);
+    assert.equal(restored.users, usersBefore);
+    assert.equal(await Task.countDocuments(), tasksBefore);
+
+    const back = await Task.findById(sample._id).lean();
+    assert.ok(back);
+    assert.ok(back.deadline instanceof Date);
+    assert.equal(back.deadline.getTime(), sample.deadline.getTime());
+    assert.ok(back.creatorId instanceof mongoose.Types.ObjectId);
+    assert.ok(back.creatorId.equals(sample.creatorId));
+    assert.equal((await api('POST', '/auth/login', { email: s.ra.user.email, password: 'YeniParol456!' })).status, 200);
+  });
+
+  test('zədəli fayl rədd olunur', () => {
+    assert.throws(() => readBackup(Buffer.from('salam')), /ehtiyat nüsxəsi/);
   });
 });
