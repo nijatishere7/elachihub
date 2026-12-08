@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import api, { getErrorMessage } from '../services/api';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
 import { PATHS } from '../routes/paths';
 import type { TaskItem, TaskType } from '../types';
-import { linkClass, panelClass, smallSecondaryButtonClass } from '../components/ui';
+import { inputClass, linkClass, panelClass, smallSecondaryButtonClass } from '../components/ui';
 import { StatsCards } from '../features/tasks/StatsCards';
 import { TaskCard } from '../features/tasks/TaskCard';
 import { TaskCreateForm, type TaskDraft } from '../features/tasks/TaskCreateForm';
@@ -15,6 +15,9 @@ import { useNow, useTaskData } from '../features/tasks/useTaskData';
 
 const isTaskType = (v: string | null): v is TaskType => v === 'group' || v === 'private' || v === 'personal';
 const isFocusSection = (v: string | null): v is FocusSection => v === 'review' || v === 'overdue';
+/** Axtarış üçün: böyük/kiçik hərf və Azərbaycan hərfləri fərq etmir ("sekil" → "Şəkil") */
+const fold = (s: string) =>
+  s.toLocaleLowerCase('az').normalize('NFD').replace(/\p{M}/gu, '').replace(/ə/g, 'e').replace(/ı/g, 'i');
 
 export function TasksPage() {
   const user = useCurrentUser();
@@ -29,7 +32,22 @@ export function TasksPage() {
   const menteeId = params.get('menti');
   const mentee = menteeId ? menteesProgress.find((m) => m.menteeId === menteeId) : undefined;
   const byMentee = menteeId ? tasks.filter((t) => t.assignees?.some((a) => a.mentee._id === menteeId)) : tasks;
-  const visible = filter === 'all' ? byMentee : byMentee.filter((t) => t.type === filter);
+  const byType = filter === 'all' ? byMentee : byMentee.filter((t) => t.type === filter);
+  // ?axtar=<mətn>: başlığa görə axtarış, arxivi də əhatə edir
+  const query = params.get('axtar') ?? '';
+  const needle = fold(query.trim());
+  const matches = (t: TaskItem) => !needle || fold(t.title).includes(needle);
+  const visible = byType.filter(matches);
+  const setQuery = (value: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set('axtar', value);
+        else next.delete('axtar');
+        return next;
+      },
+      { replace: true }
+    );
   const rawSection = params.get('bolme');
   const section = isFocusSection(rawSection) ? rawSection : null;
   const setSection = (value: FocusSection | null) =>
@@ -52,6 +70,8 @@ export function TasksPage() {
     })
     .filter((g) => g.items.length > 0 && (!section || g.bucket === section));
 
+  const { error } = useFeedback();
+
   // Arxiv: köhnə tamamlanmış tapşırıqlar yalnız açılanda yüklənir
   const [archive, setArchive] = useState<TaskItem[] | null>(null);
   const loadArchive = () =>
@@ -60,8 +80,16 @@ export function TasksPage() {
       .then(({ data }) => setArchive(data))
       .catch((err) => error(getErrorMessage(err, 'Arxiv yüklənmədi')));
   const archiveVisible = (archive ?? []).filter(
-    (t) => (!menteeId || t.assignees?.some((a) => a.mentee._id === menteeId)) && (filter === 'all' || t.type === filter)
+    (t) => (!menteeId || t.assignees?.some((a) => a.mentee._id === menteeId)) && (filter === 'all' || t.type === filter) && matches(t)
   );
+  // Görünən nəticələrin sayı: seçilmiş bölmə + (bölmə yoxdursa) arxiv
+  const shownCount = groups.reduce((n, g) => n + g.items.length, 0) + (section ? 0 : archiveVisible.length);
+  // Axtarış başlayanda arxiv də yüklənir ki, köhnə tapşırıqlar tapılsın
+  const searchArchive = needle !== '' && archivedCount > 0 && archive === null;
+  useEffect(() => {
+    if (searchArchive) loadArchive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadArchive hər renderdə yenidir; yalnız axtarış başlayanda işləsin
+  }, [searchArchive]);
 
   // Tapşırığı kopyalamaq: forma doldurulur, son tarixi mentor özü seçir
   const [draft, setDraft] = useState<TaskDraft | null>(null);
@@ -83,7 +111,6 @@ export function TasksPage() {
   };
 
   // Bildirişdən keçid: ?tapsiriq=<id> — siyahını yenilə, karta sürüşdür və bir neçə saniyə vurğula
-  const { error } = useFeedback();
   const focusId = params.get('tapsiriq');
   const [readyId, setReadyId] = useState<string | null>(null);
   const handledRef = useRef<string | null>(null);
@@ -183,6 +210,22 @@ export function TasksPage() {
             </div>
           </div>
 
+          {(tasks.length > 0 || archivedCount > 0) && (
+            <div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" aria-hidden />
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={100}
+                  placeholder="Başlığa görə axtar" aria-label="Tapşırıqları başlığa görə axtar" className={`${inputClass} pl-9`} />
+              </div>
+              {needle && (
+                <p role="status" className="mt-1.5 text-sm text-muted">
+                  <span className="nums">{shownCount}</span> tapşırıq tapıldı
+                  {archive === null && archivedCount > 0 && ' (arxiv yüklənir...)'}
+                </p>
+              )}
+            </div>
+          )}
+
           {menteeId && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm">
               <span>
@@ -215,7 +258,11 @@ export function TasksPage() {
             </div>
           ) : groups.length === 0 ? (
             <div className={`p-8 text-center text-sm text-muted ${panelClass}`}>
-              {section && visible.length > 0
+              {needle
+                ? archiveVisible.length > 0 && !section
+                  ? 'Aktiv tapşırıqlarda uyğun nəticə yoxdur. Arxivdəki nəticələr aşağıdadır.'
+                  : 'Axtarışa uyğun tapşırıq yoxdur.'
+                : section && visible.length > 0
                 ? section === 'review'
                   ? 'Yoxlama gözləyən iş yoxdur.'
                   : 'Gecikən tapşırıq yoxdur.'
@@ -230,7 +277,7 @@ export function TasksPage() {
               {groups.map(({ bucket, items }) =>
                 bucket === 'done' ? (
                   // Tamamlananlar arxivdədir: bildirişdən keçiddə açıq olur ki, kart görünsün
-                  <details key={bucket} className="group" open={items.some((t) => t._id === focusId)}>
+                  <details key={bucket} className="group" open={needle !== '' || items.some((t) => t._id === focusId)}>
                     <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
                       <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
                       {BUCKET_LABEL[bucket]} <span className="nums font-normal">({items.length})</span>
@@ -251,7 +298,8 @@ export function TasksPage() {
           )}
 
           {!loading && !section && archivedCount > 0 && (
-            <details className="group" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
+            <details className="group" open={needle !== '' && archive !== null ? true : undefined}
+              onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
               <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
                 Arxiv <span className="nums font-normal">({archivedCount})</span>
