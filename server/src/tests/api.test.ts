@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { connectDB, disconnectDB } from '../config/db';
 import { createApp } from '../app';
@@ -580,6 +582,26 @@ describe('Sessiya və şifrə', () => {
     const forged = s.mentorA.token.slice(0, -4) + 'AAAA';
     const r = await api('GET', '/auth/me', undefined, forged);
     assert.equal(r.status, 401);
+  });
+
+  test('bir gündən köhnə token istifadə zamanı yenilənir', async () => {
+    const fresh = await api('GET', '/auth/me', undefined, s.mentorA.token);
+    assert.equal(fresh.headers.get('x-renewed-token'), null);
+
+    const u = await User.findById(s.mentorA.user.id);
+    assert.ok(u);
+    const iat = Math.floor(Date.now() / 1000) - 2 * 24 * 3600;
+    const old = jwt.sign({ tv: u.tokenVersion, iat }, env.jwtSecret, { subject: u.id, expiresIn: '30d', algorithm: 'HS256' });
+    const r = await api('GET', '/auth/me', undefined, old);
+    assert.equal(r.status, 200);
+    const renewed = r.headers.get('x-renewed-token');
+    assert.ok(renewed && renewed !== old);
+    assert.ok((jwt.decode(renewed) as { iat: number }).iat > iat);
+    assert.equal((await api('GET', '/auth/me', undefined, renewed)).status, 200);
+
+    // Vaxtı bitmiş token yenilənmir
+    const expired = jwt.sign({ tv: u.tokenVersion, iat: iat - 31 * 24 * 3600 }, env.jwtSecret, { subject: u.id, expiresIn: '30d', algorithm: 'HS256' });
+    assert.equal((await api('GET', '/auth/me', undefined, expired)).status, 401);
   });
 
   test('şifrə dəyişdikdən sonra köhnə token etibarsız olur', async () => {

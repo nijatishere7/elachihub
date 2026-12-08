@@ -18,7 +18,12 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    // Server köhnələn tokeni yeniləyir (server/src/middleware/auth.ts)
+    const renewed = res.headers['x-renewed-token'];
+    if (typeof renewed === 'string' && localStorage.getItem(TOKEN_KEY)) localStorage.setItem(TOKEN_KEY, renewed);
+    return res;
+  },
   (error) => {
     const isAuthCall = /\/auth\/(login|register)$/.test(error?.config?.url ?? '');
     if (error?.response?.status === 401 && !isAuthCall) {

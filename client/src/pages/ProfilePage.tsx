@@ -27,7 +27,7 @@ export function ProfilePage() {
         </dl>
         <p className={`${hintClass} mt-4`}>Ad və ya e-poçtu dəyişmək üçün proqram koordinatoruna müraciət edin.</p>
         <p className={`${hintClass} mt-2`}>
-          Məlumatlarınızın necə saxlandığı: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
+          Məlumatlarınızın necə saxlandığını görmək üçün: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
         </p>
       </section>
 
