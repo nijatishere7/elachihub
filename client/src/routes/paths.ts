@@ -7,4 +7,5 @@ export const PATHS = {
   profile: '/profil',
   forcePassword: '/sifre-yenile',
   waiting: '/gozleme',
+  privacy: '/mexfilik',
 } as const;

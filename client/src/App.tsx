@@ -9,10 +9,13 @@ import { TasksPage } from './pages/TasksPage';
 import { GroupPage } from './pages/GroupPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 
 export default function App() {
   return (
     <Routes>
+      <Route path={PATHS.privacy} element={<PrivacyPage />} />
+
       <Route element={<GuestOnly />}>
         <Route path={PATHS.login} element={<LoginPage />} />
         <Route path={PATHS.register} element={<RegisterPage />} />
