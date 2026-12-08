@@ -16,6 +16,7 @@
     "deactivate-user": "tsx src/scripts/deactivateUser.ts",
     "report": "tsx src/scripts/report.ts",
     "cleanup-files": "tsx src/scripts/cleanupFiles.ts",
+    "update-user": "tsx src/scripts/updateUser.ts",
     "backup": "tsx src/scripts/backup.ts",
     "restore": "tsx src/scripts/restore.ts"
   },
