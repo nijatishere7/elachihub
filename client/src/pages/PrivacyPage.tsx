@@ -48,7 +48,7 @@ export function PrivacyPage() {
 
           <Section title="Cihazınızda nə qalır">
             <p>
-              Giriş tokeni və mentorların hazır rəy şablonları brauzerin yaddaşında (localStorage), tətbiq faylları isə
+              Giriş tokeni, yarımçıq təhvil qeydləri və mentorların hazır rəy şablonları brauzerin yaddaşında (localStorage), tətbiq faylları isə
               internetsiz açılmaq üçün keşdə saxlanılır. Reklam və izləmə kukiləri, analitika xidmətləri istifadə olunmur.
             </p>
           </Section>
