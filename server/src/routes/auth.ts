@@ -21,7 +21,7 @@ const BCRYPT_ROUNDS = 12;
 // İstifadəçi tapılmadıqda da bcrypt müqayisəsi aparılır ki, cavab vaxtından e-poçtun mövcudluğu bilinməsin
 const DUMMY_HASH = bcrypt.hashSync('elachihub-timing-dummy', BCRYPT_ROUNDS);
 
-const emailSchema = z
+export const emailSchema = z
   .string({ message: 'E-poçt daxil edin' })
   .trim()
   .toLowerCase()
@@ -40,12 +40,14 @@ const codeSchema = z
   .max(40, { message: 'Kod yanlışdır' })
   .transform(normalizeCode);
 
+export const fullNameSchema = z
+  .string({ message: 'Ad soyad daxil edin' })
+  .trim()
+  .min(3, { message: 'Ad soyad ən azı 3 simvol olmalıdır' })
+  .max(80, { message: 'Ad soyad çox uzundur' });
+
 const registerSchema = z.object({
-  fullName: z
-    .string({ message: 'Ad soyad daxil edin' })
-    .trim()
-    .min(3, { message: 'Ad soyad ən azı 3 simvol olmalıdır' })
-    .max(80, { message: 'Ad soyad çox uzundur' }),
+  fullName: fullNameSchema,
   email: emailSchema,
   password: passwordSchema,
   role: z.enum(['mentor', 'mentee'], { message: 'Rol yanlışdır' }),

@@ -62,6 +62,7 @@ cd client; npm run lint; npm run build
 |---|---|
 | `npm run mentor-invite -- --name "Ad Soyad" [--days 7]` | Mentor dəvət kodu (`--list`, `--revoke KOD`) |
 | `npm run reset-password -- --email ad@x.az` | Müvəqqəti şifrə; ilk girişdə dəyişmək məcburidir |
+| `npm run update-user -- --email ad@x.az [--name "Ad Soyad"] [--new-email yeni@x.az] [--yes]` | Ad və ya e-poçtdakı səhvi düzəldir; `--yes` olmadan yalnız dəyişikliyi göstərir |
 | `npm run transfer-mentees -- --from a@x.az --to b@x.az` | Mentiləri başqa mentora köçürür (`--mentee` ilə tək menti) |
 | `npm run deactivate-user -- --email ad@x.az [--undo]` | Hesabı silmədən bağlayır |
 | `npm run delete-user -- --email ad@x.az --yes` | İstifadəçini, tapşırıqlarını və fayllarını silir |

@@ -24,6 +24,7 @@ import { storage } from '../services/storage';
 import { pusher, type PushMessage } from '../services/push';
 import PushSubscription from '../models/PushSubscription';
 import { exportDatabase, importDatabase, readBackup } from '../services/backup';
+import { updateUser } from '../services/updateUser';
 
 let mongo: MongoMemoryServer;
 let server: Server;
@@ -1166,5 +1167,29 @@ describe('Ehtiyat nüsxəsi', () => {
 
   test('zədəli fayl rədd olunur', () => {
     assert.throws(() => readBackup(Buffer.from('salam')), /ehtiyat nüsxəsi/);
+  });
+});
+
+describe('update-user skripti', () => {
+  test('ad və e-poçtu yoxlayıb dəyişir; --yes olmadan toxunmur', async () => {
+    const a = (await register('Səhv Adlı', 'mentor', await createInvite('Səhv Adlı'))).body;
+    const b = (await register('Başqa Mentor', 'mentor', await createInvite('Başqa Mentor'))).body;
+    const oldEmail = a.user.email;
+
+    const preview = await updateUser(oldEmail, { fullName: '  Düzgün Ad ', email: 'DUZGUN@test.az' }, false);
+    assert.deepEqual(preview.map((c) => c.to), ['Düzgün Ad', 'duzgun@test.az']);
+    assert.equal((await User.findById(a.user.id))?.fullName, 'Səhv Adlı');
+
+    await assert.rejects(updateUser(oldEmail, { email: b.user.email }, true), /artıq başqa hesabda/);
+    await assert.rejects(updateUser(oldEmail, { email: 'yanlis' }, true), /düzgün deyil/);
+    await assert.rejects(updateUser(oldEmail, { fullName: 'A' }, true), /ən azı 3/);
+    await assert.rejects(updateUser('yoxdur@test.az', { fullName: 'Kimsə Adı' }, true), /tapılmadı/);
+
+    await updateUser(oldEmail, { fullName: 'Düzgün Ad', email: 'duzgun@test.az' }, true);
+    const me = await api('GET', '/auth/me', undefined, a.token);
+    assert.equal(me.status, 200);
+    assert.equal(me.body.fullName, 'Düzgün Ad');
+    assert.equal((await api('POST', '/auth/login', { email: 'duzgun@test.az', password: 'Parol123!' })).status, 200);
+    assert.deepEqual(await updateUser('duzgun@test.az', { fullName: 'Düzgün Ad' }, true), []);
   });
 });
