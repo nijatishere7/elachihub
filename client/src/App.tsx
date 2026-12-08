@@ -10,11 +10,13 @@ import { GroupPage } from './pages/GroupPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { GuidePage } from './pages/GuidePage';
 
 export default function App() {
   return (
     <Routes>
       <Route path={PATHS.privacy} element={<PrivacyPage />} />
+      <Route path={PATHS.guide} element={<GuidePage />} />
 
       <Route element={<GuestOnly />}>
         <Route path={PATHS.login} element={<LoginPage />} />

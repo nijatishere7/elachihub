@@ -57,6 +57,8 @@ export function LoginPage() {
         <Link to={PATHS.resetPassword} className={linkClass}>Şifrənizi unutmusunuz?</Link>
         <span aria-hidden className="mx-2">·</span>
         <Link to={PATHS.privacy} className={linkClass}>Məxfilik</Link>
+        <span aria-hidden className="mx-2">·</span>
+        <Link to={PATHS.guide} className={linkClass}>Bələdçi</Link>
       </p>
     </AuthCard>
   );
