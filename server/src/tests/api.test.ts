@@ -454,6 +454,24 @@ describe('Bildirişlər və xatırlatmalar', () => {
     s.urgentTask = t.body;
   });
 
+  test('xarici planlayıcı: yalnız düzgün açarla xatırlatmaları işə salır', async () => {
+    const call = (auth?: string) =>
+      fetch(`${base}/api/internal/reminders`, { method: 'POST', headers: auth ? { Authorization: auth } : {} });
+    assert.equal((await call()).status, 404);
+    assert.equal((await call('Bearer wrong-secret')).status, 404);
+    assert.equal((await call(process.env.CRON_SECRET)).status, 404); // "Bearer " olmadan
+
+    const t = await api('POST', '/tasks', { title: 'Cron yoxlaması', type: 'personal', deadline: inHours(2) }, s.m1.token);
+    const ok = await call(`Bearer ${process.env.CRON_SECRET}`);
+    assert.equal(ok.status, 200);
+    assert.ok((await ok.json()).sent >= 1);
+    const again = await call(`Bearer ${process.env.CRON_SECRET}`);
+    assert.equal((await again.json()).sent, 0);
+
+    const n = await api('GET', '/notifications', undefined, s.m1.token);
+    assert.equal(n.body.items.filter((i: { type: string; taskId: string }) => i.type === 'deadline_soon' && i.taskId === t.body._id).length, 1);
+  });
+
   test('deadline dəyişəndə mentilər xəbərdar olur və xatırlatma yenidən mümkün olur', async () => {
     const r = await api('PATCH', `/tasks/${s.urgentTask._id}`, { deadline: inHours(5) }, s.mentorA.token);
     assert.equal(r.status, 200);

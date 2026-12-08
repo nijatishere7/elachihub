@@ -74,6 +74,7 @@ cd client; npm run lint; npm run build
 - **Client (Vercel):** root `client`, `VITE_API_URL=https://<server>/api`. `vercel.json` SPA yönləndirməsini və `sw.js` keşini idarə edir.
 - **Fayllar (istəyə bağlı):** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Boşsa fayl əlavə etmək gizlənir.
 - **Push (istəyə bağlı):** `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (açarları dəyişməyin, yoxsa cihazlar yenidən yazılmalıdır). Boşsa yalnız tətbiqdaxili bildirişlər işləyir.
+- **Xatırlatmalar (pulsuz Render üçün vacib):** server boş qalanda yatır və daxili taymer dayanır. `CRON_SECRET` (32+ simvol) təyin edin və [cron-job.org](https://cron-job.org)-da 10 dəqiqədən bir `POST https://<server>/api/internal/reminders` işi yaradın, başlıq: `Authorization: Bearer <CRON_SECRET>`. Bu həm serveri oyadır, həm də xatırlatmaları göndərir.
 - **MongoDB Atlas:** Network Access-də yalnız serverin IP ünvanına icazə verin.
 
 `JWT_SECRET` yaratmaq: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
