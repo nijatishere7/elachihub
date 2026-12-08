@@ -55,6 +55,8 @@ export function LoginPage() {
       </p>
       <p className="mt-2 text-center text-sm text-muted">
         <Link to={PATHS.resetPassword} className={linkClass}>Şifrənizi unutmusunuz?</Link>
+        <span aria-hidden className="mx-2">·</span>
+        <Link to={PATHS.privacy} className={linkClass}>Məxfilik</Link>
       </p>
     </AuthCard>
   );
@@ -205,6 +207,9 @@ export function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Artıq hesabınız var? <Link to={PATHS.login} className={linkClass}>Daxil olun</Link>
+      </p>
+      <p className="mt-2 text-center text-sm text-muted">
+        Məlumatlarınızın necə saxlandığı: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
       </p>
     </AuthCard>
   );

@@ -3,7 +3,9 @@ import api, { getErrorMessage } from '../services/api';
 import { useAuth, useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
-import { hintClass, inputClass, labelClass, panelClass, secondaryButtonClass } from '../components/ui';
+import { Link } from 'react-router-dom';
+import { PATHS } from '../routes/paths';
+import { hintClass, inputClass, labelClass, linkClass, panelClass, secondaryButtonClass } from '../components/ui';
 import type { User } from '../types';
 import { PushSettings } from '../features/notifications/PushSettings';
 
@@ -24,6 +26,9 @@ export function ProfilePage() {
           {user.role === 'mentor' && <Row label="Qrup kodu" value={user.inviteCode ?? '—'} mono />}
         </dl>
         <p className={`${hintClass} mt-4`}>Ad və ya e-poçtu dəyişmək üçün proqram koordinatoruna müraciət edin.</p>
+        <p className={`${hintClass} mt-2`}>
+          Məlumatlarınızın necə saxlandığı: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
+        </p>
       </section>
 
       <section className={`p-5 sm:p-6 ${panelClass}`}>

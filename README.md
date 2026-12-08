@@ -31,6 +31,7 @@ Admin panel yoxdur, əlaqələr kodlarla qurulur:
 - `/profil`: hesab, şifrə dəyişmə, push bildirişləri, (menti) mentor dəyişmə
 - `/gozleme` (menti): mentor təsdiqini gözləmə
 - `/sifre-yenile`: müvəqqəti şifrədən sonra məcburi dəyişmə
+- `/mexfilik`: məxfilik bildirişi (hamıya açıq)
 
 ## Lokal işə salma
 
