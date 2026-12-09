@@ -22,6 +22,7 @@ import {
   type RunAction,
 } from './taskMeta';
 import { TypeBadge } from './TypeBadge';
+import { DeadlineField } from './DeadlineField';
 
 interface Props {
   task: TaskItem;
@@ -291,10 +292,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
         <label htmlFor={`${id}-note`} className={labelClass}>Qısa qeyd / link</label>
         <textarea id={`${id}-note`} rows={2} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
       </div>
-      <div>
-        <label htmlFor={`${id}-deadline`} className={labelClass}>Son tarix</label>
-        <input id={`${id}-deadline`} type="datetime-local" required value={deadline} onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
-      </div>
+      <DeadlineField id={`${id}-deadline`} label="Son tarix" value={deadline} onChange={setDeadline} />
       <AttachmentPicker draft={files} id={`${id}-files`} label="Materiallar" />
       {mentees.length > 0 && (
         <div>

@@ -12,7 +12,7 @@ export const isoToLocalInput = (iso: string): string => {
 };
 
 // Bəzi brauzerlərdə az-AZ lokalı tam deyil ("2026 M12 20"), ona görə ay adlarını özümüz yazırıq
-const MONTHS = [
+export const MONTHS = [
   'yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun',
   'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr',
 ];
@@ -22,6 +22,22 @@ export const formatDeadline = (iso: string): string => {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+export const WEEKDAYS = ['bazar', 'bazar ertəsi', 'çərşənbə axşamı', 'çərşənbə', 'cümə axşamı', 'cümə', 'şənbə'];
+
+/** Məs: "11 dekabr 2026, cümə" (yerli "YYYY-MM-DD" tarixdən) */
+export const formatLocalDate = (date: string): string => {
+  const [y, m, d] = date.split('-').map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}, ${WEEKDAYS[new Date(y, m - 1, d).getDay()]}`;
+};
+
+/** Yeni tapşırıq üçün ilkin son tarix: sabah 23:59 (yerli vaxt, datetime-local formatında) */
+export const defaultDeadlineInput = (): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(23, 59, 0, 0);
+  return isoToLocalInput(d.toISOString());
 };
 
 /** Məs: "indicə", "5 dəq əvvəl", "3 saat əvvəl", "2 gün əvvəl"; daha köhnəsi tam tarixlə */

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
-import { isoToLocalInput, localInputToIso } from '../../utils/datetime';
+import { defaultDeadlineInput, isoToLocalInput, localInputToIso } from '../../utils/datetime';
+import { DeadlineField } from './DeadlineField';
 import { hintClass, inputClass, labelClass, panelClass, primaryButtonClass } from '../../components/ui';
 import type { Attachment, MenteeProgress, TaskType, User } from '../../types';
 import { AttachmentPicker } from '../attachments/AttachmentPicker';
@@ -43,7 +44,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
   );
   const [assignedToId, setAssignedToId] = useState(draft?.assignedToId ?? '');
   const [memberIds, setMemberIds] = useState<string[]>(draft?.memberIds ?? []);
-  const [deadline, setDeadline] = useState('');
+  const [deadline, setDeadline] = useState(defaultDeadlineInput);
   const [repeat, setRepeat] = useState(false);
   const [weeks, setWeeks] = useState(4);
   const [submitting, setSubmitting] = useState(false);
@@ -83,7 +84,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
       });
       setTitle('');
       setShortNote('');
-      setDeadline('');
+      setDeadline(defaultDeadlineInput());
       setAssignedToId('');
       setMemberIds([]);
       setRepeat(false);
@@ -102,7 +103,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
       <h2 id="create-title" className="text-lg font-semibold mb-4">
         {isMentor ? 'Yeni tapşırıq' : 'Şəxsi tapşırıq əlavə edin'}
       </h2>
-      {draft && <p className={`${hintClass} -mt-2 mb-4`}>Surət çıxarıldı. Yeni son tarixi seçin.</p>}
+      {draft && <p className={`${hintClass} -mt-2 mb-4`}>Surət çıxarıldı. Son tarixi yoxlayın.</p>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -165,12 +166,8 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
           </div>
         )}
 
-        <div>
-          <label htmlFor="task-deadline" className={labelClass}>{repeat ? 'İlk son tarix' : 'Son tarix'}</label>
-          <input id="task-deadline" type="datetime-local" required value={deadline} min={isoToLocalInput(new Date().toISOString())}
-            onChange={(e) => setDeadline(e.target.value)} className={inputClass} />
-          <p className={`${hintClass} mt-1.5`}>Yerli vaxtınızla.</p>
-        </div>
+        <DeadlineField id="task-deadline" label={repeat ? 'İlk son tarix' : 'Son tarix'} value={deadline} onChange={setDeadline}
+          minDate={isoToLocalInput(new Date().toISOString()).slice(0, 10)} />
 
         <div className="space-y-2">
           <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
