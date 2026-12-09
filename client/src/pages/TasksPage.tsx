@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import api, { getErrorMessage } from '../services/api';
-import { ChevronDown, Search, X } from 'lucide-react';
+import { ChevronDown, Plus, Search, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
@@ -120,7 +120,10 @@ export function TasksPage() {
 
   // Tapşırığı kopyalamaq: forma doldurulur, son tarixi mentor özü seçir
   const [draft, setDraft] = useState<TaskDraft | null>(null);
+  // Telefonda forma siyahının altında qalmasın deyə yuxarıda açılıb-bağlanan sətir olur (lg-dən böyükdə həmişə açıqdır)
+  const [createOpen, setCreateOpen] = useState(false);
   const duplicate = (task: TaskItem) => {
+    setCreateOpen(true);
     setDraft({
       key: Date.now(),
       title: task.title,
@@ -205,6 +208,14 @@ export function TasksPage() {
           Hələ təsdiqlənmiş mentiniz yoxdur. Qrup kodunuzu <Link to={PATHS.group} className={linkClass}>Qrupum</Link> səhifəsində tapa bilərsiniz.
         </p>
       )}
+
+      <button type="button" aria-expanded={createOpen} aria-controls="task-create"
+        onClick={() => setCreateOpen((o) => !o)}
+        className={`lg:hidden w-full flex items-center gap-2 px-4 py-3 text-left text-sm font-semibold cursor-pointer hover:bg-surface-2 ${panelClass}`}>
+        <Plus className={`w-4 h-4 text-primary-ink transition-transform ${createOpen ? 'rotate-45' : ''}`} aria-hidden />
+        {user.role === 'mentor' ? 'Yeni tapşırıq' : 'Şəxsi tapşırıq əlavə edin'}
+        <ChevronDown className={`ml-auto w-4 h-4 text-muted transition-transform ${createOpen ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <section className="order-1 lg:order-2 lg:col-span-2 space-y-4" aria-labelledby="task-list-title">
@@ -344,10 +355,11 @@ export function TasksPage() {
           )}
         </section>
 
-        <div className="order-2 lg:order-1 lg:sticky lg:top-20">
+        <div id="task-create" className={`${createOpen ? 'order-0' : 'hidden'} lg:block lg:order-1 lg:sticky lg:top-20`}>
           <TaskCreateForm key={draft?.key} draft={draft} user={user} mentees={menteesProgress}
             onCreated={() => {
               setDraft(null);
+              setCreateOpen(false);
               reload();
             }} />
         </div>
