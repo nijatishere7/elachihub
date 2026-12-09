@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck } from 'lucide-react';
+import {
+  Bell,
+  CalendarClock,
+  CheckCheck,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  KeyRound,
+  MessageSquare,
+  RotateCcw,
+  Send,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  UserX,
+  type LucideIcon,
+} from 'lucide-react';
 import api from '../../services/api';
 import { PATHS } from '../../routes/paths';
 import { formatRelative } from '../../utils/datetime';
@@ -9,20 +25,25 @@ import type { AppNotification, NotificationList, NotificationType } from '../../
 
 const POLL_MS = 60_000;
 
-const DOT: Record<NotificationType, string> = {
-  task_assigned: 'bg-primary',
-  deadline_changed: 'bg-primary',
-  deadline_soon: 'bg-accent',
-  task_submitted: 'bg-accent',
-  task_approved: 'bg-primary',
-  changes_requested: 'bg-accent',
-  join_request: 'bg-accent',
-  join_approved: 'bg-primary',
-  mentee_left: 'bg-line-strong',
-  join_rejected: 'bg-line-strong',
-  removed_from_group: 'bg-line-strong',
-  comment: 'bg-primary',
-  password_reset: 'bg-accent',
+// Yaşıl = məlumat, kəhrəba = diqqət tələb edir, boz = qrupdan ayrılma/rədd
+const GREEN = 'bg-primary-soft text-primary-ink';
+const AMBER = 'bg-accent-soft text-accent-ink';
+const GREY = 'bg-surface-2 text-muted';
+
+const ICON: Record<NotificationType, { Icon: LucideIcon; tone: string }> = {
+  task_assigned: { Icon: ClipboardList, tone: GREEN },
+  deadline_changed: { Icon: CalendarClock, tone: GREEN },
+  deadline_soon: { Icon: Clock, tone: AMBER },
+  task_submitted: { Icon: Send, tone: AMBER },
+  task_approved: { Icon: CheckCircle2, tone: GREEN },
+  changes_requested: { Icon: RotateCcw, tone: AMBER },
+  join_request: { Icon: UserPlus, tone: AMBER },
+  join_approved: { Icon: UserCheck, tone: GREEN },
+  mentee_left: { Icon: UserMinus, tone: GREY },
+  join_rejected: { Icon: UserX, tone: GREY },
+  removed_from_group: { Icon: UserMinus, tone: GREY },
+  comment: { Icon: MessageSquare, tone: GREEN },
+  password_reset: { Icon: KeyRound, tone: AMBER },
 };
 
 /** Bildirişin aparacağı səhifə */
@@ -148,26 +169,33 @@ export function NotificationBell() {
             <p className="px-4 py-8 text-center text-sm text-muted">Hələ bildiriş yoxdur</p>
           ) : (
             <ul className="max-h-[min(28rem,calc(100dvh-11rem))] overflow-y-auto overscroll-contain divide-y divide-line">
-              {data.items.map((n) => (
-                <li key={n.id}>
-                  <button
-                    type="button"
-                    onClick={() => openItem(n)}
-                    className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-surface-2 focus-visible:-outline-offset-2 transition-colors ${
-                      n.read ? '' : 'bg-primary-soft/40'
-                    }`}
-                  >
-                    <span className={`mt-1.5 w-2 h-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : DOT[n.type]}`} aria-hidden />
-                    <span className="min-w-0">
-                      <span className={`block text-sm break-words ${n.read ? 'text-muted' : 'text-ink font-medium'}`}>
-                        {!n.read && <span className="sr-only">Oxunmamış: </span>}
-                        {n.text}
+              {data.items.map((n) => {
+                const { Icon, tone } = ICON[n.type];
+                return (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      onClick={() => openItem(n)}
+                      className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-surface-2 focus-visible:-outline-offset-2 transition-colors ${
+                        n.read ? '' : 'bg-primary-soft/40'
+                      }`}
+                    >
+                      <span className={`relative w-8 h-8 shrink-0 rounded-full inline-flex items-center justify-center ${tone}`} aria-hidden>
+                        <Icon className="w-4 h-4" />
+                        {/* Oxunmamış: ikonun küncündə nöqtə */}
+                        {!n.read && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-surface" />}
                       </span>
-                      <span className="block text-xs text-muted mt-0.5">{formatRelative(n.createdAt, now)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
+                      <span className="min-w-0">
+                        <span className={`block text-sm break-words ${n.read ? 'text-muted' : 'text-ink font-medium'}`}>
+                          {!n.read && <span className="sr-only">Oxunmamış: </span>}
+                          {n.text}
+                        </span>
+                        <span className="block text-xs text-muted mt-0.5">{formatRelative(n.createdAt, now)}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
