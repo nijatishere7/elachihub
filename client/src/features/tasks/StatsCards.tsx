@@ -1,12 +1,15 @@
-import { AlertTriangle, Clock, Inbox } from 'lucide-react';
+import { AlertTriangle, Clock, Inbox, type LucideIcon } from 'lucide-react';
 import type { TaskItem, User } from '../../types';
 import { panelClass } from '../../components/ui';
-import { OPEN_STATUSES, effectiveStatus, type FocusSection } from './taskMeta';
+import { URGENT_HOURS, effectiveStatus, isDueSoon, isTaskOverdue, type FocusSection } from './taskMeta';
 
-const URGENT_HOURS = 48;
-const countButton = 'inline-flex items-center gap-1.5 rounded font-medium underline underline-offset-2 aria-pressed:decoration-2';
+// Sayın nişanı: boş, dolu və seçilmiş halda
+const TONE = {
+  danger: { badge: 'bg-danger-soft text-danger-ink', pressed: 'bg-danger-soft text-danger-ink', solid: 'bg-danger text-white' },
+  accent: { badge: 'bg-accent-soft text-accent-ink', pressed: 'bg-accent-soft text-accent-ink', solid: 'bg-accent text-on-accent' },
+};
 
-/** Bir sətirlik vəziyyət zolağı: irəliləyiş, gecikən və yaxınlaşan son tarixlər, (mentor) yoxlama gözləyənlər */
+/** İrəliləyiş zolağı və altında üç süzgəc düyməsi: gecikən, 48 saat, yoxlama */
 export function StatsCards({ tasks, user, now, archivedCount = 0, section, onSection }: {
   tasks: TaskItem[];
   user: User;
@@ -15,29 +18,26 @@ export function StatsCards({ tasks, user, now, archivedCount = 0, section, onSec
   section: FocusSection | null;
   onSection: (s: FocusSection | null) => void;
 }) {
-  // Sayğac düyməsi: həmin bölməni tək göstərir, yenidən basanda hamısına qayıdır
-  const toggle = (s: FocusSection) => () => onSection(section === s ? null : s);
-
   // Arxivdəkilər hamısı tamamlanmış işdir: irəliləyişə daxildir
   const total = tasks.length + archivedCount;
   const done = tasks.filter((t) => effectiveStatus(t, user) === 'done').length + archivedCount;
   const percent = total > 0 ? Math.round((done / total) * 100) : 0;
 
-  const hoursLeft = tasks
-    .filter((t) =>
-      user.role === 'mentor' && t.type !== 'personal'
-        ? (t.assignees ?? []).some((a) => OPEN_STATUSES.includes(a.status))
-        : OPEN_STATUSES.includes(effectiveStatus(t, user))
-    )
-    .map((t) => (new Date(t.deadline).getTime() - now) / 3_600_000);
-  const overdue = hoursLeft.filter((h) => h < 0).length;
-  const dueSoon = hoursLeft.filter((h) => h >= 0 && h <= URGENT_HOURS).length;
+  // Mentor: yoxlamanı gözləyən təhvillər; menti: öz yoxlamadakı işləri
+  const review =
+    user.role === 'mentor'
+      ? tasks.reduce((n, t) => n + (t.assignees ?? []).filter((a) => a.status === 'submitted').length, 0)
+      : tasks.filter((t) => t.type !== 'personal' && effectiveStatus(t, user) === 'submitted').length;
 
-  const awaitingReview = tasks.reduce((n, t) => n + (t.assignees ?? []).filter((a) => a.status === 'submitted').length, 0);
+  const filters: { key: FocusSection; n: number; Icon: LucideIcon; label: string; long: string; title: string; tone: keyof typeof TONE }[] = [
+    { key: 'overdue', n: tasks.filter((t) => isTaskOverdue(t, user, now)).length, Icon: AlertTriangle, label: 'Gecikən', long: 'Gecikən', title: 'Son tarixi keçmiş tapşırıqlar', tone: 'danger' },
+    { key: 'soon', n: tasks.filter((t) => isDueSoon(t, user, now)).length, Icon: Clock, label: `${URGENT_HOURS} saat`, long: `${URGENT_HOURS} saat qalıb`, title: `Son tarixi ${URGENT_HOURS} saat ərzində olanlar`, tone: 'accent' },
+    { key: 'review', n: review, Icon: Inbox, label: user.role === 'mentor' ? 'Yoxlama' : 'Yoxlamada', long: user.role === 'mentor' ? 'Yoxlama gözləyir' : 'Yoxlamada', title: user.role === 'mentor' ? 'Yoxlamanızı gözləyən təhvillər' : 'Mentorun yoxlamasındakı işləriniz', tone: 'accent' },
+  ];
 
   return (
-    <section aria-label="Ümumi vəziyyət" className={`px-5 py-4 flex flex-col md:flex-row md:items-center gap-x-8 gap-y-3 ${panelClass}`}>
-      <div className="flex-1 min-w-0">
+    <div className="space-y-3">
+      <section aria-label="Ümumi irəliləyiş" className={`px-5 py-4 ${panelClass}`}>
         <div className="flex items-baseline justify-between gap-3 text-sm">
           <span className="font-medium">Ümumi irəliləyiş</span>
           <span className="nums text-muted">
@@ -48,33 +48,32 @@ export function StatsCards({ tasks, user, now, archivedCount = 0, section, onSec
           aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Ümumi irəliləyiş">
           <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${percent}%` }} />
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {overdue > 0 && (
-          <button type="button" onClick={toggle('overdue')} aria-pressed={section === 'overdue'} className={`${countButton} text-danger-ink decoration-danger-ink/30 hover:decoration-danger-ink`}>
-            <AlertTriangle className="w-4 h-4" aria-hidden />
-            <span className="nums">{overdue}</span> tapşırıq gecikir
-          </button>
-        )}
-        <span className={`inline-flex items-center gap-1.5 ${dueSoon > 0 ? 'text-accent-ink font-medium' : 'text-muted'}`}>
-          <Clock className="w-4 h-4" aria-hidden />
-          <span className="nums">{dueSoon}</span> tapşırığın son tarixi {URGENT_HOURS} saat ərzindədir
-        </span>
-        {/* Mentor: yoxlama növbəsi (ən köhnə təhvil birinci) */}
-        {user.role === 'mentor' &&
-          (awaitingReview > 0 ? (
-            <button type="button" onClick={toggle('review')} aria-pressed={section === 'review'} className={`${countButton} text-accent-ink decoration-accent-ink/30 hover:decoration-accent-ink`}>
-              <Inbox className="w-4 h-4" aria-hidden />
-              <span className="nums">{awaitingReview}</span> iş yoxlamanızı gözləyir
+      {/* Seqmentli zolaq: basanda yalnız həmin bölmə qalır, yenidən basanda hamısı qayıdır. Sıfır olanlar sönükdür */}
+      <div role="group" aria-label="Bölməyə görə süzgəc" className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-line bg-surface">
+        {filters.map(({ key, n, Icon, label, long, title, tone }) => {
+          const pressed = section === key;
+          const empty = n === 0 && !pressed;
+          return (
+            <button key={key} type="button" disabled={empty} aria-pressed={pressed} aria-label={`${title}: ${n}`}
+              onClick={() => onSection(pressed ? null : key)}
+              className={`min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                empty ? 'text-muted cursor-default' : pressed ? TONE[tone].pressed : 'text-ink hover:bg-surface-2 cursor-pointer'
+              }`}>
+              <Icon className="hidden sm:block w-4 h-4 shrink-0 opacity-80" aria-hidden />
+              {/* Telefonda qısa ad, geniş ekranda tam */}
+              <span className="sm:hidden">{label}</span>
+              <span className="hidden sm:inline">{long}</span>
+              <span className={`nums min-w-5 h-5 px-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center ${
+                empty ? 'bg-surface-2 text-muted' : pressed ? TONE[tone].solid : TONE[tone].badge
+              }`}>
+                {n}
+              </span>
             </button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-muted">
-              <Inbox className="w-4 h-4" aria-hidden />
-              <span className="nums">0</span> iş yoxlamanızı gözləyir
-            </span>
-          ))}
+          );
+        })}
       </div>
-    </section>
+    </div>
   );
 }
