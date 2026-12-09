@@ -1,6 +1,6 @@
 import { DocLayout, DocSection, docListClass } from '../components/DocLayout';
 
-const UPDATED = '8 dekabr 2026';
+const UPDATED = '10 dekabr 2026';
 
 export function PrivacyPage() {
   return (
@@ -14,6 +14,7 @@ export function PrivacyPage() {
         <ul className={docListClass}>
           <li><b>Hesab:</b> ad və soyad, e-poçt, rol (mentor və ya menti), hansı mentorun qrupunda olduğunuz. Şifrə açıq şəkildə saxlanılmır, yalnız geri çevrilməz heşi saxlanılır.</li>
           <li><b>İş:</b> tapşırıqlar və son tarixlər, təhvil qeydləri, mentor rəyləri, şərhlər və yüklədiyiniz fayllar.</li>
+          <li><b>Şərhlərə baxış vaxtı:</b> hər tapşırıq üzrə şərhləri sonuncu dəfə nə vaxt açdığınız. Yalnız yeni şərh sayını göstərmək üçün istifadə olunur.</li>
           <li><b>Bildirişlər:</b> platformadakı bildirişlər 60 gündən sonra avtomatik silinir.</li>
           <li><b>Push bildirişləri:</b> yalnız icazə versəniz, brauzerinizin bildiriş ünvanı saxlanılır.</li>
         </ul>
@@ -21,7 +22,8 @@ export function PrivacyPage() {
 
       <DocSection title="Cihazınızda nə qalır">
         <p>
-          Giriş tokeni, yarımçıq təhvil qeydləri və mentorların hazır rəy şablonları brauzerin yaddaşında (localStorage), tətbiq faylları isə
+          Giriş tokeni, yarımçıq təhvil qeydləri, mentorların hazır rəy şablonları və tapşırıq bölmələrinin açıq/bağlı vəziyyəti
+          brauzerin yaddaşında (localStorage), tətbiq faylları isə
           internetsiz açılmaq üçün keşdə saxlanılır. Reklam və izləmə kukiləri, analitika xidmətləri istifadə olunmur.
         </p>
       </DocSection>
