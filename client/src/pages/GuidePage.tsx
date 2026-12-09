@@ -6,6 +6,7 @@ import { PATHS } from '../routes/paths';
 const SECTIONS = [
   { id: 'qurasdirma', title: 'Telefona quraşdırma' },
   { id: 'bildirisler', title: 'Bildirişlər' },
+  { id: 'tapsiriqlar', title: 'Tapşırıqlar səhifəsi' },
   { id: 'menti', title: 'Mentilər üçün' },
   { id: 'mentor', title: 'Mentorlar üçün' },
   { id: 'fayllar', title: 'Fayllar' },
@@ -45,9 +46,21 @@ export function GuidePage() {
         </ul>
       </DocSection>
 
+      <DocSection id="tapsiriqlar" title={title('tapsiriqlar')}>
+        <ul className={docListClass}>
+          <li><b>Süzgəclər:</b> irəliləyiş zolağının altındakı "Gecikən", "48 saat qalıb" və "Yoxlama" düymələri yalnız həmin tapşırıqları göstərir. Yanındakı rəqəm sayıdır. Yenidən basanda hamısı qayıdır.</li>
+          <li><b>Bölmələr:</b> "Gecikən", "Bu gün", "Bu həftə", "Sonra", "Tamamlanıb" başlıqlarına basıb bölməni bağlaya və aça bilərsiniz. Seçiminiz bu cihazda yadda qalır. Axtarışda və ya süzgəcdə lazım olan bölmə özü açılır.</li>
+          <li><b>Axtarış:</b> başlığa görə axtarır, arxivdəki tapşırıqlar da daxil olmaqla.</li>
+          <li><b>Son tarix:</b> sahəyə basın, əvvəl günü seçin ("Bu gün", "Sabah", "1 həftə sonra" və ya təqvimdən), sonra saatı və dəqiqəni. Vaxt 24 saatlıq formatda və yerli vaxtınızladır. "←" ilə günə qayıda, "Hazır" ilə bağlaya bilərsiniz.</li>
+          <li><b>Telefonda</b> yeni tapşırıq forması siyahının yuxarısındakı "+ Yeni tapşırıq" sətrinə basanda açılır.</li>
+          <li><b>Şərhlər:</b> "Şərhlər" yanındakı kəhrəba dairə qarşı tərəfin yazdığı və sizin hələ açmadığınız şərhlərin sayıdır. Şərhləri açanda sayğac sıfırlanır.</li>
+        </ul>
+      </DocSection>
+
       <DocSection id="menti" title={title('menti')}>
         <ul className={docListClass}>
           <li><b>Qeydiyyat:</b> mentorunuzun qrup kodu (ELC-...) ilə qeydiyyatdan keçin. Mentor sorğunuzu təsdiqləyəndən sonra tapşırıqlar görünür.</li>
+          <li><b>Status:</b> işə başlayanda kartdakı "Görüləcək | İcradadır" düyməsindən "İcradadır"ı seçin. Fikrinizi dəyişsəniz, geri qaytara bilərsiniz. "Yoxlamada" və "Təsdiqləndi" statusları təhvil və mentor qərarı ilə özü dəyişir.</li>
           <li><b>Təhvil:</b> tapşırıqda "Təhvil ver" düyməsinə basın, işin linkini və ya qısa izahını yazın, lazım olsa fayl əlavə edin.</li>
           <li><b>Yoxlama:</b> mentor işi təsdiqləyir və ya düzəliş istəyir. Düzəliş istənibsə, rəyi oxuyub yenidən təhvil verin.</li>
           <li>Yazdığınız təhvil qeydi bu cihazda yadda qalır: səhifə bağlansa və ya internet kəsilsə, növbəti açılışda bərpa olunur. Fayllar isə yenidən seçilməlidir.</li>
@@ -57,8 +70,9 @@ export function GuidePage() {
 
       <DocSection id="mentor" title={title('mentor')}>
         <ul className={docListClass}>
-          <li><b>Qrup kodu:</b> Qrupum səhifəsindədir. Mentilər bu kodla qoşulur, siz sorğunu təsdiqləyirsiniz.</li>
-          <li><b>Yoxlama:</b> Tapşırıqlar səhifəsində "iş yoxlamanızı gözləyir" yazısına basın: yalnız yoxlanmamış işlər qalır, ən köhnə təhvil birinci. Düzəliş istəyəndə rəy yazmaq məcburidir.</li>
+          <li><b>Qrup kodu:</b> Qrupum səhifəsindədir. Mentilər bu kodla qoşulur, siz sorğunu təsdiqləyirsiniz. "Yeni kod" düyməsi köhnə kodu etibarsız edir.</li>
+          <li><b>Mentilər:</b> Qrupum səhifəsində menti kartına basanda yalnız onun tapşırıqları açılır. Kartdakı "⋯" menyusunda şifrə sıfırlama kodu və qrupdan çıxarma var.</li>
+          <li><b>Yoxlama:</b> Tapşırıqlar səhifəsində "Yoxlama gözləyir" düyməsinə basın: yalnız yoxlanmamış işlər qalır, ən köhnə təhvil birinci. Düzəliş istəyəndə rəy yazmaq məcburidir.</li>
           <li><b>Tapşırıq növləri:</b> qrup (bütün qrupa və ya seçilmiş mentilərə), fərdi (bir mentiyə), şəxsi (yalnız özünüz üçün).</li>
           <li>Tamamlanmış və son tarixindən 14 gün keçmiş tapşırıqlar siyahının altındakı Arxivə keçir.</li>
         </ul>
