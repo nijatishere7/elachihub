@@ -5,7 +5,8 @@ import { useFeedback } from '../context/FeedbackContext';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { Link } from 'react-router-dom';
 import { PATHS } from '../routes/paths';
-import { hintClass, inputClass, labelClass, linkClass, panelClass, secondaryButtonClass } from '../components/ui';
+import { BookOpen, ChevronRight, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { hintClass, inputClass, labelClass, panelClass, secondaryButtonClass } from '../components/ui';
 import type { User } from '../types';
 import { PushSettings } from '../features/notifications/PushSettings';
 
@@ -26,10 +27,10 @@ export function ProfilePage() {
           {user.role === 'mentor' && <Row label="Qrup kodu" value={user.inviteCode ?? '—'} mono />}
         </dl>
         <p className={`${hintClass} mt-4`}>Ad və ya e-poçtu dəyişmək üçün proqram koordinatoruna müraciət edin.</p>
-        <p className={`${hintClass} mt-2`}>
-          Məlumatlarınızın necə saxlandığını görmək üçün: <Link to={PATHS.privacy} className={linkClass}>məxfilik bildirişi</Link>.
-          {' '}İstifadə qaydaları: <Link to={PATHS.guide} className={linkClass}>bələdçi</Link>.
-        </p>
+        <ul className="mt-4 border-t border-line divide-y divide-line text-sm">
+          <DocLink to={PATHS.privacy} Icon={ShieldCheck} title="Məxfilik bildirişi" hint="Məlumatlarınızın necə saxlandığı" />
+          <DocLink to={PATHS.guide} Icon={BookOpen} title="İstifadə bələdçisi" hint="Platformadan necə istifadə etmək" />
+        </ul>
       </section>
 
       <section className={`p-5 sm:p-6 ${panelClass}`}>
@@ -42,6 +43,21 @@ export function ProfilePage() {
 
       {user.role === 'mentee' && <ChangeMentorSection user={user} />}
     </div>
+  );
+}
+
+function DocLink({ to, Icon, title, hint }: { to: string; Icon: LucideIcon; title: string; hint: string }) {
+  return (
+    <li>
+      <Link to={to} className="group flex items-center gap-3 py-3 rounded-lg">
+        <Icon className="w-5 h-5 shrink-0 text-primary-ink" aria-hidden />
+        <span className="flex-1 min-w-0">
+          <span className="block font-medium text-ink group-hover:text-primary-ink">{title}</span>
+          <span className="block text-muted">{hint}</span>
+        </span>
+        <ChevronRight className="w-4 h-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </Link>
+    </li>
   );
 }
 
