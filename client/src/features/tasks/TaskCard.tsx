@@ -18,10 +18,10 @@ import {
   canManage,
   effectiveStatus,
   isTaskOverdue,
-  statusLabel,
   type RunAction,
 } from './taskMeta';
 import { TypeBadge } from './TypeBadge';
+import { StatusBadge, StatusToggle } from './StatusControl';
 import { DeadlineField } from './DeadlineField';
 
 interface Props {
@@ -138,18 +138,9 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
               </h3>
             </div>
 
-            <div className="flex items-start gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 max-w-full">
               {selectable ? (
-                <select
-                  value={status}
-                  aria-label="Status"
-                  onChange={(e) => changeStatus(e.target.value as TaskStatus)}
-                  className={`pl-2.5 pr-7 py-1.5 rounded-lg text-sm font-medium border cursor-pointer ${STATUS_CLASS[status]}`}
-                >
-                  {selectable.map((s) => (
-                    <option key={s} value={s}>{statusLabel(s, task.type)}</option>
-                  ))}
-                </select>
+                <StatusToggle options={selectable} value={status} type={task.type} onChange={changeStatus} />
               ) : user.role === 'mentor' ? (
                 <span className="flex flex-wrap items-center gap-1.5 text-sm">
                   <span className="nums px-2.5 py-1 rounded-lg border border-line bg-surface-2 text-muted">
@@ -160,7 +151,7 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
                   )}
                 </span>
               ) : panelShowsStatus ? null : (
-                <span className={`text-sm font-medium px-2.5 py-1 rounded-lg border ${STATUS_CLASS[status]}`}>{statusLabel(status, task.type)}</span>
+                <StatusBadge status={status} type={task.type} />
               )}
 
               {canManage(task, user) && (
