@@ -30,6 +30,9 @@ export interface ITaskProgress {
   reminderSentAt: Date | null;
   history: IHistoryEntry[];
   comments: IComment[];
+  // Şərhləri sonuncu dəfə nə vaxt görüblər: yeni şərh sayı bundan sonrakı qarşı tərəf şərhləridir
+  mentorSeenAt: Date | null;
+  menteeSeenAt: Date | null;
   // Mentinin təhvilə əlavə etdiyi fayllar
   attachments: IAttachment[];
 }
@@ -70,6 +73,8 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
     reminderSentAt: { type: Date, default: null },
     history: { type: [HistorySchema], default: [] },
     comments: { type: [CommentSchema], default: [] },
+    mentorSeenAt: { type: Date, default: null },
+    menteeSeenAt: { type: Date, default: null },
     attachments: { type: [AttachmentSchema], default: [] },
   },
   { timestamps: true }

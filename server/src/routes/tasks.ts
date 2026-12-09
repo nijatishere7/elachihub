@@ -78,6 +78,8 @@ const commentSchema = z.object({
   menteeId: objectId.optional(),
 });
 
+const seenSchema = z.object({ menteeId: objectId.optional() });
+
 const reviewSchema = z
   .object({
     menteeId: objectId.optional(),
@@ -509,14 +511,9 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
   res.json({ taskId: task._id, menteeId: mentee._id.toString(), progress: serializeProgress(updated, task.deadline) });
 });
 
-// 7b. Şərh: menti öz icrasına, mentor seçilmiş mentinin icrasına yazır; qarşı tərəf bildiriş alır
-router.post('/:id/comments', async (req: AuthRequest, res) => {
-  const user = currentUser(req);
-  const { text, menteeId: rawMenteeId } = parse(commentSchema, req.body);
-  const task = await loadTask(req.params.id);
-  ensureVisible(user, task);
+/** Şərh yazışmasının tərəfləri: hansı mentinin icrası, qarşı tərəf kimdir, yazan hansı tərəfdir */
+const commentParties = async (user: ReturnType<typeof currentUser>, task: Awaited<ReturnType<typeof loadTask>>, rawMenteeId?: string) => {
   if (task.type === 'personal') throw new HttpError(400, 'Şəxsi tapşırığa şərh yazılmır');
-
   let menteeId: unknown;
   let recipient: unknown;
   if (isTaskMentor(user, task)) {
@@ -532,11 +529,24 @@ router.post('/:id/comments', async (req: AuthRequest, res) => {
   } else {
     throw new HttpError(403, 'Bu tapşırığa şərh yaza bilməzsiniz');
   }
+  const seenField = isTaskMentor(user, task) ? 'mentorSeenAt' : 'menteeSeenAt';
+  return { menteeId, recipient, seenField };
+};
+
+// 7b. Şərh: menti öz icrasına, mentor seçilmiş mentinin icrasına yazır; qarşı tərəf bildiriş alır
+router.post('/:id/comments', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { text, menteeId: rawMenteeId } = parse(commentSchema, req.body);
+  const task = await loadTask(req.params.id);
+  ensureVisible(user, task);
+  const { menteeId, recipient, seenField } = await commentParties(user, task, rawMenteeId);
 
   await progressFor(task._id, menteeId);
+  const at = new Date();
+  // Yazan öz yazışmasını görüb: onun üçün yeni şərh sayı sıfırlanır
   const updated = await TaskProgress.findOneAndUpdate(
     { taskId: task._id, menteeId },
-    { $push: { comments: { $each: [{ by: user._id, text, at: new Date() }], $slice: -COMMENT_LIMIT } } },
+    { $push: { comments: { $each: [{ by: user._id, text, at }], $slice: -COMMENT_LIMIT } }, $set: { [seenField]: at } },
     { new: true }
   );
 
@@ -549,6 +559,19 @@ router.post('/:id/comments', async (req: AuthRequest, res) => {
     { body: `${user.fullName} · ${quote(task.title)}: ${snippet}` }
   );
   res.status(201).json(serializeProgress(updated, task.deadline));
+});
+
+// 7c. Şərhlər oxundu: yeni şərh sayını sıfırlamaq üçün baxış vaxtı yazılır
+router.post('/:id/comments/seen', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { menteeId: rawMenteeId } = parse(seenSchema, req.body ?? {});
+  const task = await loadTask(req.params.id);
+  ensureVisible(user, task);
+  const { menteeId, seenField } = await commentParties(user, task, rawMenteeId);
+
+  await progressFor(task._id, menteeId);
+  const updated = await TaskProgress.findOneAndUpdate({ taskId: task._id, menteeId }, { $set: { [seenField]: new Date() } }, { new: true });
+  res.json(serializeProgress(updated, task.deadline));
 });
 
 // 8. Tapşırığı sil (yalnız yaradan şəxs)

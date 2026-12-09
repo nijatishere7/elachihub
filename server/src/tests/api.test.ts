@@ -788,6 +788,31 @@ describe('Seçilmiş mentilər, həftəlik seriya, şərhlər, arxiv', () => {
     assert.equal(mine.body.find((x: { _id: string }) => x._id === s.sub._id).myProgress.comments.length, 2);
   });
 
+  test('şərh baxış vaxtı: yazan və "oxundu" deyən tərəf üçün yazılır, yad menti yaza bilmir', async () => {
+    const t = await api('POST', '/tasks', { title: 'Baxış testi', type: 'group', memberIds: [s.na.user.id], deadline: inHours(30) }, s.mn.token);
+    const id = t.body._id;
+    const mine = async () => (await api('GET', '/tasks', undefined, s.na.token)).body.find((x: { _id: string }) => x._id === id).myProgress;
+    assert.equal((await mine()).menteeSeenAt, null);
+
+    // Mentor yazır: mentorun baxış vaxtı yazılır, mentinin baxışı boş qalır (yeni şərh var)
+    const c = await api('POST', `/tasks/${id}/comments`, { text: 'Necə gedir?', menteeId: s.na.user.id }, s.mn.token);
+    assert.equal(c.status, 201);
+    assert.ok(c.body.mentorSeenAt);
+    assert.equal(c.body.menteeSeenAt, null);
+
+    // Menti açır: baxış vaxtı son şərhdən sonradır
+    const seen = await api('POST', `/tasks/${id}/comments/seen`, {}, s.na.token);
+    assert.equal(seen.status, 200);
+    assert.ok(new Date(seen.body.menteeSeenAt).getTime() >= new Date(c.body.comments[0].at).getTime());
+    assert.equal((await mine()).menteeSeenAt, seen.body.menteeSeenAt);
+
+    // Mentor üçün menti göstərilməlidir; tapşırığa aid olmayan menti icazə almır
+    assert.equal((await api('POST', `/tasks/${id}/comments/seen`, {}, s.mn.token)).status, 400);
+    assert.equal((await api('POST', `/tasks/${id}/comments/seen`, { menteeId: s.na.user.id }, s.mn.token)).status, 200);
+    const stranger = await api('POST', `/tasks/${id}/comments/seen`, {}, s.nc.token);
+    assert.ok(stranger.status === 403 || stranger.status === 404);
+  });
+
   test('tapşırığa aid olmayan menti şərh yaza bilmir; boş şərh rədd edilir', async () => {
     const r = await api('POST', `/tasks/${s.sub._id}/comments`, { text: 'Salam' }, s.nc.token);
     assert.ok(r.status === 403 || r.status === 404);
