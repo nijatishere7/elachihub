@@ -54,6 +54,8 @@ export const serializeProgress = (p: Partial<ITaskProgress> | null | undefined, 
       at: h.at,
     })),
     attachments: serializeAttachments(p?.attachments),
+    mentorSeenAt: p?.mentorSeenAt ?? null,
+    menteeSeenAt: p?.menteeSeenAt ?? null,
     comments: (p?.comments ?? []).map((c) => ({
       fromMentee: String(c.by) === String(p?.menteeId),
       text: c.text,

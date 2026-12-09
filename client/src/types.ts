@@ -41,6 +41,9 @@ export interface Progress {
   isLate: boolean;
   history: HistoryEntry[];
   comments: Comment[];
+  /** Şərhləri sonuncu dəfə görmə vaxtı (yeni şərh sayı üçün) */
+  mentorSeenAt?: string | null;
+  menteeSeenAt?: string | null;
   /** Təhvilə əlavə edilmiş fayllar */
   attachments?: Attachment[];
 }

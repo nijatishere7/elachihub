@@ -98,7 +98,8 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
 
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <ProgressHistory history={progress.history} />
-        <CommentThread taskId={task._id} menteeName="" viewer="mentee" comments={progress.comments ?? []} run={run} />
+        <CommentThread taskId={task._id} menteeName="" viewer="mentee" comments={progress.comments ?? []}
+          seenAt={progress.menteeSeenAt} run={run} />
       </div>
     </div>
   );

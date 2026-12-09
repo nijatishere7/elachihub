@@ -14,18 +14,36 @@ interface Props {
   menteeName: string;
   viewer: 'mentor' | 'mentee';
   comments: Comment[];
+  /** Bu istifadəçinin şərhləri sonuncu dəfə gördüyü vaxt (serverdən) */
+  seenAt?: string | null;
   run: RunAction;
 }
 
 /** Tapşırıq üzrə mentor–menti yazışması (açılıb-bağlanan) */
-export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, run }: Props) {
+export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, seenAt, run }: Props) {
   const [open, setOpen] = useState(false);
+  // Açanda sayğac dərhal sıfırlanır; server cavabını gözləmirik
+  const [seenLocal, setSeenLocal] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const id = `comment-${taskId}-${menteeId ?? 'me'}`;
 
   const author = (c: Comment) =>
     c.fromMentee ? (viewer === 'mentee' ? 'Siz' : menteeName) : viewer === 'mentor' ? 'Siz' : 'Mentor';
+
+  // Yeni şərh: qarşı tərəfin, sonuncu baxışdan sonra yazdığı
+  const seenMs = Math.max(seenAt ? Date.parse(seenAt) : 0, seenLocal ? Date.parse(seenLocal) : 0);
+  const fromOther = (c: Comment) => c.fromMentee !== (viewer === 'mentee');
+  const unread = comments.filter((c) => fromOther(c) && Date.parse(c.at) > seenMs).length;
+
+  const toggle = () => {
+    // Açanda (və açıq ikən yeni şərh gəlibsə, bağlayanda) oxundu sayılır
+    if (unread > 0) {
+      setSeenLocal(comments[comments.length - 1].at);
+      api.post(`/tasks/${taskId}/comments/seen`, { menteeId }).catch(() => {});
+    }
+    setOpen((v) => !v);
+  };
 
   const send = async () => {
     if (!text.trim()) return;
@@ -43,10 +61,18 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
   return (
     // Açıq olanda öz sətrini tutur ki, yazı sahəsi kartın enində olsun
     <div className={open ? 'w-full' : undefined}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}
-        className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors">
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id}
+        className={`relative inline-flex items-center gap-1.5 rounded text-sm transition-colors ${
+          unread > 0 && !open ? 'pr-5 text-ink font-medium' : 'text-muted hover:text-ink'
+        }`}>
         <MessageSquare className="w-4 h-4" aria-hidden />
         Şərhlər <span className="nums">({comments.length})</span>
+        {unread > 0 && !open && (
+          <span className="nums absolute -top-2 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-on-accent text-[11px] font-semibold leading-[18px] text-center ring-2 ring-surface">
+            {unread > 9 ? '9+' : unread}
+            <span className="sr-only"> yeni şərh</span>
+          </span>
+        )}
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {open && (

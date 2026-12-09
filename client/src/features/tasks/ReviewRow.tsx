@@ -67,7 +67,7 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <ProgressHistory history={a.history} />
         <CommentThread taskId={task._id} menteeId={a.mentee._id} menteeName={a.mentee.fullName} viewer="mentor"
-          comments={a.comments ?? []} run={run} />
+          comments={a.comments ?? []} seenAt={a.mentorSeenAt} run={run} />
       </div>
     </div>
   );
