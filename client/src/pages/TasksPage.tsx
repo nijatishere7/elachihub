@@ -10,11 +10,21 @@ import { inputClass, linkClass, panelClass, smallSecondaryButtonClass } from '..
 import { StatsCards } from '../features/tasks/StatsCards';
 import { TaskCard } from '../features/tasks/TaskCard';
 import { TaskCreateForm, type TaskDraft } from '../features/tasks/TaskCreateForm';
-import { BUCKET_LABEL, BUCKET_ORDER, TYPE_FILTERS, bucketOf, oldestSubmission, type FocusSection } from '../features/tasks/taskMeta';
+import {
+  BUCKET_LABEL,
+  BUCKET_ORDER,
+  SECTION_LABEL,
+  TYPE_FILTERS,
+  bucketOf,
+  isDueSoon,
+  oldestSubmission,
+  type Bucket,
+  type FocusSection,
+} from '../features/tasks/taskMeta';
 import { useNow, useTaskData } from '../features/tasks/useTaskData';
 
 const isTaskType = (v: string | null): v is TaskType => v === 'group' || v === 'private' || v === 'personal';
-const isFocusSection = (v: string | null): v is FocusSection => v === 'review' || v === 'overdue';
+const isFocusSection = (v: string | null): v is FocusSection => v === 'review' || v === 'overdue' || v === 'soon';
 /** Axtarış üçün: böyük/kiçik hərf və Azərbaycan hərfləri fərq etmir ("sekil" → "Şəkil") */
 const fold = (s: string) =>
   s.toLocaleLowerCase('az').normalize('NFD').replace(/\p{M}/gu, '').replace(/ə/g, 'e').replace(/ı/g, 'i');
@@ -62,13 +72,30 @@ export function TasksPage() {
     );
 
   // Siyahı son tarixə görə sıralanıb gəlir; qruplara bölürük, yoxlama növbəsində ən köhnə təhvil birinci
+  const inSection = (t: TaskItem) => !section || (section === 'soon' ? isDueSoon(t, user, now) : bucketOf(t, user, now) === section);
   const groups = BUCKET_ORDER[user.role]
     .map((bucket) => {
-      const items = visible.filter((t) => bucketOf(t, user, now) === bucket);
+      const items = visible.filter((t) => bucketOf(t, user, now) === bucket && inSection(t));
       if (bucket === 'review' && user.role === 'mentor') items.sort((a, b) => oldestSubmission(a) - oldestSubmission(b));
       return { bucket, items };
     })
-    .filter((g) => g.items.length > 0 && (!section || g.bucket === section));
+    .filter((g) => g.items.length > 0);
+
+  // Bölmələr açılıb-bağlanır; seçim bu cihazda yadda qalır. Tamamlananlar əvvəlcədən bağlıdır
+  const sectionsKey = `elachihub_sections_${user.id}`;
+  const [openState, setOpenState] = useState<Partial<Record<Bucket, boolean>>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(sectionsKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  });
+  const saveOpen = (bucket: Bucket, open: boolean) => {
+    if ((openState[bucket] ?? bucket !== 'done') === open) return;
+    const next = { ...openState, [bucket]: open };
+    setOpenState(next);
+    localStorage.setItem(sectionsKey, JSON.stringify(next));
+  };
 
   const { error } = useFeedback();
 
@@ -242,7 +269,7 @@ export function TasksPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-soft px-3.5 py-2.5 text-sm">
               <span>
                 <span className="text-muted">Yalnız: </span>
-                <b className="text-primary-ink">{BUCKET_LABEL[section]}</b>
+                <b className="text-primary-ink">{SECTION_LABEL[section]}</b>
               </span>
               <button type="button" onClick={() => setSection(null)} className={smallSecondaryButtonClass}>
                 <X className="w-3.5 h-3.5" aria-hidden /> Hamısını göstər
@@ -265,6 +292,8 @@ export function TasksPage() {
                 : section && visible.length > 0
                 ? section === 'review'
                   ? 'Yoxlama gözləyən iş yoxdur.'
+                  : section === 'soon'
+                  ? 'Son tarixi yaxınlaşan tapşırıq yoxdur.'
                   : 'Gecikən tapşırıq yoxdur.'
                 : filter === 'all'
                 ? user.role === 'mentor'
@@ -274,34 +303,31 @@ export function TasksPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              {groups.map(({ bucket, items }) =>
-                bucket === 'done' ? (
-                  // Tamamlananlar arxivdədir: bildirişdən keçiddə açıq olur ki, kart görünsün
-                  <details key={bucket} className="group" open={needle !== '' || items.some((t) => t._id === focusId)}>
-                    <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                      <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
+              {groups.map(({ bucket, items }) => {
+                // Axtarışda, tək bölmə görünüşündə və bildirişdən keçiddə bölmə həmişə açıqdır ki, kart görünsün
+                const forced = needle !== '' || section !== null || items.some((t) => t._id === focusId);
+                return (
+                  <details key={bucket} className="group" open={forced || (openState[bucket] ?? bucket !== 'done')}
+                    onToggle={(e) => !forced && saveOpen(bucket, e.currentTarget.open)}>
+                    <summary
+                      className={`-mx-2 flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden ${
+                        bucket === 'overdue' ? 'text-danger-ink' : bucket === 'review' ? 'text-accent-ink' : 'text-muted hover:text-ink'
+                      }`}>
+                      <ChevronDown className="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" aria-hidden />
                       {BUCKET_LABEL[bucket]} <span className="nums font-normal">({items.length})</span>
                     </summary>
                     <div className="mt-3 space-y-3">{items.map(renderCard)}</div>
                   </details>
-                ) : (
-                  <section key={bucket} aria-labelledby={`bucket-${bucket}`} className="space-y-3">
-                    <h3 id={`bucket-${bucket}`}
-                      className={`scroll-mt-24 text-sm font-semibold ${bucket === 'overdue' ? 'text-danger-ink' : bucket === 'review' ? 'text-accent-ink' : 'text-muted'}`}>
-                      {BUCKET_LABEL[bucket]} <span className="nums font-normal">({items.length})</span>
-                    </h3>
-                    {items.map(renderCard)}
-                  </section>
-                )
-              )}
+                );
+              })}
             </div>
           )}
 
           {!loading && !section && archivedCount > 0 && (
             <details className="group" open={needle !== '' && archive !== null ? true : undefined}
               onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded text-sm font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" aria-hidden />
+              <summary className="-mx-2 flex w-fit cursor-pointer list-none flex-wrap items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-muted hover:text-ink hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" aria-hidden />
                 Arxiv <span className="nums font-normal">({archivedCount})</span>
                 <span className="font-normal">· 14 gündən köhnə tamamlanmışlar</span>
               </summary>

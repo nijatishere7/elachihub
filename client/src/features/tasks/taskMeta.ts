@@ -67,17 +67,31 @@ export type RunAction = (request: () => Promise<unknown>, okMessage: string | nu
 export const PERSONAL_SELECTABLE: TaskStatus[] = ['todo', 'in_progress', 'done'];
 
 /** Gecikmə: hələ üzərində işlənən (təhvil verilməmiş) icra varsa və son tarix keçibsə */
-export const isTaskOverdue = (task: TaskItem, user: User, now: number): boolean => {
-  const stillOpen =
-    user.role === 'mentor' && task.type !== 'personal'
-      ? (task.assignees ?? []).some((a) => OPEN_STATUSES.includes(a.status))
-      : OPEN_STATUSES.includes(effectiveStatus(task, user));
-  return stillOpen && new Date(task.deadline).getTime() < now;
+const isStillOpen = (task: TaskItem, user: User): boolean =>
+  user.role === 'mentor' && task.type !== 'personal'
+    ? (task.assignees ?? []).some((a) => OPEN_STATUSES.includes(a.status))
+    : OPEN_STATUSES.includes(effectiveStatus(task, user));
+
+export const isTaskOverdue = (task: TaskItem, user: User, now: number): boolean =>
+  isStillOpen(task, user) && new Date(task.deadline).getTime() < now;
+
+export const URGENT_HOURS = 48;
+
+/** Son tarixə 48 saatdan az qalıb və iş hələ açıqdır */
+export const isDueSoon = (task: TaskItem, user: User, now: number): boolean => {
+  const ms = new Date(task.deadline).getTime() - now;
+  return isStillOpen(task, user) && ms >= 0 && ms <= URGENT_HOURS * 3_600_000;
 };
 
 export type Bucket = 'review' | 'overdue' | 'today' | 'week' | 'later' | 'done';
-/** Vəziyyət zolağından açılan tək bölmə görünüşü (?bolme=review) */
-export type FocusSection = Extract<Bucket, 'review' | 'overdue'>;
+/** Vəziyyət düymələrindən açılan tək bölmə görünüşü (?bolme=review) */
+export type FocusSection = Extract<Bucket, 'review' | 'overdue'> | 'soon';
+
+export const SECTION_LABEL: Record<FocusSection, string> = {
+  overdue: 'Gecikən',
+  soon: `Son tarixi ${URGENT_HOURS} saat ərzində`,
+  review: 'Yoxlama gözləyir',
+};
 
 export const BUCKET_LABEL: Record<Bucket, string> = {
   review: 'Yoxlama gözləyir',
