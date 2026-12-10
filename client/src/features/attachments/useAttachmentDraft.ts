@@ -87,9 +87,15 @@ export function useAttachmentDraft(initial: Attachment[] = []) {
     setErrors([]);
   };
 
+  // Gedən yükləməni dayandırmaq üçün (cancel)
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   /** Yüklənməmiş faylları yükləyir və bütün siyahının istinadlarını qaytarır; biri alınmasa, xəta atır */
   const uploadAll = useCallback(async (): Promise<AttachmentRef[]> => {
     setErrors([]);
+    const controller = new AbortController();
+    abortRef.current = controller;
     const refs: AttachmentRef[] = [];
     for (const item of itemsRef.current) {
       if (item.source === 'existing') {
@@ -103,7 +109,7 @@ export function useAttachmentDraft(initial: Attachment[] = []) {
       }
       patch(item.key, { state: 'uploading', progress: 0, error: undefined });
       try {
-        const ref = await uploadFile(item.file, (progress) => patch(item.key, { progress }));
+        const ref = await uploadFile(item.file, (progress) => patch(item.key, { progress }), controller.signal);
         patch(item.key, { state: 'done', progress: 100, ref });
         refs.push(ref);
       } catch (err) {
@@ -122,6 +128,8 @@ export function useAttachmentDraft(initial: Attachment[] = []) {
     setErrors([]);
   }, []);
 
+  const cancel = useCallback(() => abortRef.current?.abort(), []);
+
   const enabled = !!config?.enabled;
   return {
     config,
@@ -131,6 +139,7 @@ export function useAttachmentDraft(initial: Attachment[] = []) {
     add,
     remove,
     uploadAll,
+    cancel,
     reset,
     busy: items.some((i) => i.source === 'new' && i.state === 'uploading'),
     canAdd: enabled && items.length < (config?.maxFiles ?? 0),

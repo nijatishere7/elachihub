@@ -837,7 +837,7 @@ describe('Seçilmiş mentilər, həftəlik seriya, şərhlər, arxiv', () => {
 
 describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı', () => {
   // Real Cloudinary-yə sorğu getmir: saxta saxlama yaddaşda "yüklənmiş" faylları saxlayır
-  const uploaded = new Map<string, { bytes: number; format: string }>();
+  const uploaded = new Map<string, { bytes: number; format: string; kind: string; createdAt: Date }>();
   const destroyed: string[] = [];
   const real = { ...storage };
 
@@ -846,6 +846,8 @@ describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı',
       enabled: true,
       signUpload: (publicId: string, kind: string) => ({ uploadUrl: `https://upload.test/${kind}`, fields: { public_id: publicId, signature: 'sig' } }),
       inspect: async (publicId: string) => uploaded.get(publicId) ?? null,
+      list: async (prefix: string, kind: string) =>
+        [...uploaded].filter(([id, f]) => id.startsWith(prefix) && f.kind === kind).map(([publicId, f]) => ({ publicId, createdAt: f.createdAt })),
       url: (publicId: string, _k: string, _f: string, download = false) => `https://files.test/${publicId}${download ? '?dl=1' : ''}`,
       destroy: async (publicId: string) => {
         destroyed.push(publicId);
@@ -859,7 +861,7 @@ describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı',
   const upload = async (token: string, name: string, mime: string, bytes: number, format = name.split('.').pop()!) => {
     const r = await api('POST', '/uploads/sign', { name, size: bytes, mime }, token);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    uploaded.set(r.body.publicId, { bytes, format: format === 'jpeg' ? 'jpg' : format });
+    uploaded.set(r.body.publicId, { bytes, format: format === 'jpeg' ? 'jpg' : format, kind: r.body.kind, createdAt: new Date() });
     return { publicId: r.body.publicId as string, kind: r.body.kind as string, name };
   };
 
@@ -984,6 +986,42 @@ describe('Fayllar: yükləmə icazəsi, tapşırıq materialı, təhvil faylı',
     assert.ok(!destroyed.includes(pdf.publicId));
     await api('DELETE', `/tasks/${r.body[1]._id}`, undefined, s.mf.token);
     assert.ok(destroyed.includes(pdf.publicId));
+  });
+
+  test('təsdiqlənməmiş menti imza ala bilmir; bir istifadəçi saatda 100 imzadan çox ala bilmir', async () => {
+    const mentor = await register('Mentor Lim', 'mentor', await createInvite('Mentor Lim'));
+    const pending = await register('Menti Gözləyən', 'mentee', mentor.body.user.inviteCode);
+    const sign = (token: string) => api('POST', '/uploads/sign', { name: 'a.pdf', size: 10, mime: 'application/pdf' }, token);
+    assert.equal((await sign(pending.body.token)).status, 403);
+
+    for (let i = 0; i < 100; i++) assert.equal((await sign(mentor.body.token)).status, 200);
+    const over = await sign(mentor.body.token);
+    assert.equal(over.status, 429);
+    assert.match(over.body.message, /Bir saatda/);
+    // Limit istifadəçiyə görədir: başqa mentor imza almağa davam edir
+    assert.equal((await sign(s.mf.token)).status, 200);
+  });
+
+  test('planlayıcı 24 saatdan köhnə bağlanmamış faylları silir, bağlı və təzə fayllara toxunmur', async () => {
+    const old = new Date(Date.now() - 25 * 3600_000);
+    const orphan = await upload(s.mf.token, 'yetim.pdf', 'application/pdf', 100);
+    const fresh = await upload(s.mf.token, 'teze.pdf', 'application/pdf', 100);
+    const kept = await upload(s.mf.token, 'bagli.pdf', 'application/pdf', 100);
+    const t = await api('POST', '/tasks', { title: 'Bağlı fayl', type: 'personal', deadline: inHours(30), attachments: [kept] }, s.mf.token);
+    assert.equal(t.status, 201);
+    uploaded.get(orphan.publicId)!.createdAt = old;
+    uploaded.get(kept.publicId)!.createdAt = old;
+
+    const call = (auth?: string) =>
+      fetch(`${base}/api/internal/cleanup-files`, { method: 'POST', headers: auth ? { Authorization: auth } : {} });
+    assert.equal((await call()).status, 404);
+    assert.equal((await call('Bearer wrong')).status, 404);
+    const r = await call(`Bearer ${process.env.CRON_SECRET}`);
+    assert.equal(r.status, 200);
+    assert.ok((await r.json()).deleted >= 1);
+    assert.ok(destroyed.includes(orphan.publicId));
+    assert.ok(!destroyed.includes(fresh.publicId));
+    assert.ok(!destroyed.includes(kept.publicId));
   });
 
   test('xidmət qurulmayıbsa imza 503 qaytarır', async () => {

@@ -72,7 +72,7 @@ export function AttachmentPicker({ draft, id, label = 'Fayllar' }: Props) {
       {items.length > 0 && (
         <ul className="space-y-1.5" aria-labelledby={`${id}-label`}>
           {items.map((item) => (
-            <PickerRow key={item.key} item={item} disabled={draft.busy} onRemove={() => draft.remove(item.key)} />
+            <PickerRow key={item.key} item={item} disabled={draft.busy} onRemove={() => draft.remove(item.key)} onCancel={draft.cancel} />
           ))}
         </ul>
       )}
@@ -80,7 +80,8 @@ export function AttachmentPicker({ draft, id, label = 'Fayllar' }: Props) {
   );
 }
 
-function PickerRow({ item, disabled, onRemove }: { item: DraftItem; disabled: boolean; onRemove: () => void }) {
+function PickerRow({ item, disabled, onRemove, onCancel }: { item: DraftItem; disabled: boolean; onRemove: () => void; onCancel: () => void }) {
+  const uploading = item.source === 'new' && item.state === 'uploading';
   const name = item.source === 'existing' ? item.attachment.name : item.file.name;
   const size = item.source === 'existing' ? item.attachment.size : item.file.size;
   const kind = item.source === 'existing' ? item.attachment.kind : item.kind;
@@ -122,7 +123,9 @@ function PickerRow({ item, disabled, onRemove }: { item: DraftItem; disabled: bo
         {item.source === 'new' && item.state === 'error' && <span className="mt-0.5 block text-xs text-danger-ink">{item.error}</span>}
       </span>
 
-      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`"${name}" faylını çıxar`}
+      {/* Yüklənən fayl üçün X yükləməni dayandırır; digər fayllar yükləmə bitənə qədər çıxarılmır */}
+      <button type="button" onClick={uploading ? onCancel : onRemove} disabled={disabled && !uploading}
+        aria-label={uploading ? `"${name}" yükləməsini dayandır` : `"${name}" faylını çıxar`} title={uploading ? 'Yükləməni dayandır' : undefined}
         className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger-ink disabled:opacity-50">
         <X className="w-4 h-4" aria-hidden />
       </button>
