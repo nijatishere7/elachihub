@@ -30,9 +30,10 @@ export function PrivacyPage() {
 
       <DocSection title="Məlumatlarınızı kim görür">
         <ul className={docListClass}>
-          <li>Mentorunuz: tapşırıqlarınızı, təhvillərinizi, şərhlərinizi və fayllarınızı.</li>
+          <li>Mentorunuz: onun verdiyi tapşırıqlar üzrə təhvillərinizi, şərhlərinizi və fayllarınızı. Şəxsi tapşırıqlarınızı yalnız siz görürsünüz.</li>
           <li>Digər mentilər sizin təhvillərinizi, şərhlərinizi və fayllarınızı görmür.</li>
-          <li>Platformanı idarə edən texniki şəxs: yalnız dəstək, hesab köçürmə və ya silmə tələbi zamanı.</li>
+          <li>Proqram koordinatoru: hər mentinin adını, e-poçtunu və irəliləyiş göstəricilərini (tapşırıq sayı, təsdiqlənən, gecikən, yoxlama gözləyən). Təhvil mətnlərini, şərhləri və faylları bu hesabat göstərmir.</li>
+          <li>Platformanı idarə edən texniki şəxs: digər məlumatlara yalnız dəstək, hesab köçürmə və ya silmə tələbi zamanı baxır.</li>
         </ul>
       </DocSection>
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import api, { getErrorMessage } from '../services/api';
-import { ChevronDown, Plus, Search, X } from 'lucide-react';
+import { ChevronDown, Plus, RotateCw, Search, X } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurrentUser } from '../context/AuthContext';
 import { useFeedback } from '../context/FeedbackContext';
@@ -31,7 +31,7 @@ const fold = (s: string) =>
 
 export function TasksPage() {
   const user = useCurrentUser();
-  const { tasks, menteesProgress, archivedCount, loading, reload } = useTaskData(user.role);
+  const { tasks, menteesProgress, archivedCount, loading, failed, retry, reload } = useTaskData(user.role);
   const now = useNow();
 
   // Seçilmiş filtr URL-də saxlanılır (?nov=group), səhifə yenilənəndə və ya link paylaşılanda itmir
@@ -201,9 +201,9 @@ export function TasksPage() {
   return (
     <>
       <h1 className="sr-only">Tapşırıqlar</h1>
-      <StatsCards tasks={tasks} user={user} now={now} archivedCount={archivedCount} section={section} onSection={setSection} />
+      {!failed && <StatsCards tasks={tasks} user={user} now={now} archivedCount={archivedCount} section={section} onSection={setSection} />}
 
-      {user.role === 'mentor' && !loading && menteesProgress.length === 0 && (
+      {user.role === 'mentor' && !loading && !failed && menteesProgress.length === 0 && (
         <p className="p-3 rounded-lg border border-accent/40 bg-accent-soft text-sm text-accent-ink">
           Hələ təsdiqlənmiş mentiniz yoxdur. Qrup kodunuzu <Link to={PATHS.group} className={linkClass}>Qrupum</Link> səhifəsində tapa bilərsiniz.
         </p>
@@ -293,6 +293,14 @@ export function TasksPage() {
               {[0, 1, 2].map((i) => (
                 <div key={i} className={`h-28 animate-pulse ${panelClass}`} />
               ))}
+            </div>
+          ) : failed ? (
+            <div role="alert" className={`p-8 text-center text-sm ${panelClass}`}>
+              <p className="font-semibold text-ink">Tapşırıqlar yüklənmədi</p>
+              <p className="mt-1 text-muted">Server cavab vermədi. Bir az gözləyib yenidən cəhd edin: server yatmışdısa, oyanması 1 dəqiqəyə qədər çəkə bilər.</p>
+              <button type="button" onClick={retry} className={`mt-4 ${smallSecondaryButtonClass}`}>
+                <RotateCw className="w-3.5 h-3.5" aria-hidden /> Yenidən cəhd et
+              </button>
             </div>
           ) : groups.length === 0 ? (
             <div className={`p-8 text-center text-sm text-muted ${panelClass}`}>

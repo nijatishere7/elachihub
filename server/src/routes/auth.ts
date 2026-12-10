@@ -100,7 +100,7 @@ router.post('/register', async (req, res) => {
     const invite = await MentorInvite.findOneAndUpdate(
       { codeHash: hashCode(code), usedAt: null, expiresAt: { $gt: new Date() } },
       { $set: { usedAt: new Date() } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!invite) throw new HttpError(400, INVALID_CODE);
 

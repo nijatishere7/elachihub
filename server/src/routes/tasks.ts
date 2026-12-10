@@ -128,11 +128,11 @@ const historyEntry = (action: HistoryAction, note: string, by: unknown) => ({
 });
 
 /** Mentinin bu tapşırıq üzrə icra sənədi (yoxdursa yaradılır) */
-const progressFor = async (taskId: unknown, menteeId: unknown) =>
+const progressFor = async (taskId: Types.ObjectId, menteeId: Types.ObjectId | string) =>
   TaskProgress.findOneAndUpdate(
     { taskId, menteeId },
     { $setOnInsert: { taskId, menteeId, status: 'todo' } },
-    { new: true, upsert: true }
+    { returnDocument: 'after', upsert: true }
   );
 
 /** Client-ə göndərilən tapşırıq obyektindən daxili sahələri çıxarır */
@@ -333,7 +333,7 @@ router.patch('/:id/status', async (req: AuthRequest, res) => {
       $set: { status, ...(withdrawing ? { submittedAt: null } : {}) },
       ...(withdrawing ? historyEntry('withdrawn', '', user._id) : {}),
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) throw new HttpError(409, STATE_CHANGED);
   res.json({ taskId: task._id, status: updated.status });
@@ -442,7 +442,7 @@ router.post('/:id/submit', async (req: AuthRequest, res) => {
       $set: { status: 'submitted', submissionNote, submittedAt: now, attachments },
       ...historyEntry('submitted', submissionNote, user._id),
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) throw new HttpError(409, STATE_CHANGED);
   await releaseFiles(removedFrom(progress.attachments, attachments));
@@ -494,7 +494,7 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
       $set: { status, mentorFeedback: feedback, reviewedAt: new Date() },
       ...historyEntry(decision === 'approve' ? 'approved' : 'changes_requested', feedback, user._id),
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!updated) throw new HttpError(409, STATE_CHANGED);
 
@@ -514,8 +514,8 @@ router.post('/:id/review', async (req: AuthRequest, res) => {
 /** Şərh yazışmasının tərəfləri: hansı mentinin icrası, qarşı tərəf kimdir, yazan hansı tərəfdir */
 const commentParties = async (user: ReturnType<typeof currentUser>, task: Awaited<ReturnType<typeof loadTask>>, rawMenteeId?: string) => {
   if (task.type === 'personal') throw new HttpError(400, 'Şəxsi tapşırığa şərh yazılmır');
-  let menteeId: unknown;
-  let recipient: unknown;
+  let menteeId: Types.ObjectId | string | null | undefined;
+  let recipient: Types.ObjectId | null;
   if (isTaskMentor(user, task)) {
     menteeId = rawMenteeId ?? (task.type === 'private' ? task.assignedToId : undefined);
     if (!menteeId) throw new HttpError(400, 'Menti seçilməlidir');
@@ -547,12 +547,12 @@ router.post('/:id/comments', async (req: AuthRequest, res) => {
   const updated = await TaskProgress.findOneAndUpdate(
     { taskId: task._id, menteeId },
     { $push: { comments: { $each: [{ by: user._id, text, at }], $slice: -COMMENT_LIMIT } }, $set: { [seenField]: at } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   const snippet = text.length > 80 ? `${text.slice(0, 77)}...` : text;
   await notify(
-    [recipient as string],
+    [recipient!],
     'comment',
     `${user.fullName} ${quote(task.title)} tapşırığına şərh yazdı: ${snippet}`,
     task._id,
@@ -570,7 +570,7 @@ router.post('/:id/comments/seen', async (req: AuthRequest, res) => {
   const { menteeId, seenField } = await commentParties(user, task, rawMenteeId);
 
   await progressFor(task._id, menteeId);
-  const updated = await TaskProgress.findOneAndUpdate({ taskId: task._id, menteeId }, { $set: { [seenField]: new Date() } }, { new: true });
+  const updated = await TaskProgress.findOneAndUpdate({ taskId: task._id, menteeId }, { $set: { [seenField]: new Date() } }, { returnDocument: 'after' });
   res.json(serializeProgress(updated, task.deadline));
 });
 
