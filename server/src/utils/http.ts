@@ -29,7 +29,7 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ message: 'Ünvan tapılmadı' });
 };
 
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ message: err.message, ...(err.code ? { code: err.code } : {}) });
     return;
@@ -57,6 +57,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   // Daxili detallar istifadəçiyə göstərilmir, yalnız server loguna yazılır
-  console.error('[server error]', err);
+  console.error('[server error]', req.method, req.originalUrl, err);
   res.status(500).json({ message: 'Serverdə gözlənilməz xəta baş verdi' });
 };

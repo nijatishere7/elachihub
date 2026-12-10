@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { panelClass, primaryButtonClass } from './ui';
+import { reportError } from '../services/errorReport';
 
 interface State {
   hasError: boolean;
@@ -15,6 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('ƏlaçıHub xətası:', error, info.componentStack);
+    reportError(error);
   }
 
   render() {

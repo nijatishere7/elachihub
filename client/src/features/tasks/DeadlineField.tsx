@@ -27,7 +27,7 @@ const addDays = (s: string, n: number) => {
 interface Props {
   id: string;
   label: string;
-  /** Yerli vaxt, datetime-local formatında: "2026-12-11T23:59" */
+  /** Yerli vaxt, saat qurşağısız: "2026-12-11T23:59" */
   value: string;
   onChange: (value: string) => void;
   /** Ən erkən seçilə bilən gün ("YYYY-MM-DD") */

@@ -1,10 +1,10 @@
 /**
- * <input type="datetime-local"> saat qurşağı olmadan yerli vaxt saxlayır ("2026-12-05T14:00").
+ * Formalar son tarixi saat qurşağısız yerli vaxt kimi saxlayır ("2026-12-05T14:00", DeadlineField).
  * Serverə həmişə saat qurşağı ilə ISO formatında göndəririk, əks halda vaxt sürüşür.
  */
 export const localInputToIso = (value: string): string => new Date(value).toISOString();
 
-/** Serverdən gələn ISO vaxtı datetime-local sahəsi üçün YERLİ vaxta çevirir */
+/** Serverdən gələn ISO vaxtı formadakı YERLİ vaxt formatına çevirir */
 export const isoToLocalInput = (iso: string): string => {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -32,7 +32,7 @@ export const formatLocalDate = (date: string): string => {
   return `${d} ${MONTHS[m - 1]} ${y}, ${WEEKDAYS[new Date(y, m - 1, d).getDay()]}`;
 };
 
-/** Yeni tapşırıq üçün ilkin son tarix: sabah 23:59 (yerli vaxt, datetime-local formatında) */
+/** Yeni tapşırıq üçün ilkin son tarix: sabah 23:59 (yerli vaxt, forma formatında) */
 export const defaultDeadlineInput = (): string => {
   const d = new Date();
   d.setDate(d.getDate() + 1);

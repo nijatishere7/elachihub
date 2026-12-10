@@ -54,4 +54,9 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
+      # Tarix məntiqi istifadəçinin saat qurşağından asılıdır: yay vaxtı olan qurşaqda da yoxlanılır
+      - run: npm test
+        env:
+          TZ: America/New_York
       - run: npm run build

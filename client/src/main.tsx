@@ -6,6 +6,9 @@ import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { FeedbackProvider } from './context/FeedbackContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { listenForErrors } from './services/errorReport';
+
+if (import.meta.env.PROD) listenForErrors();
 
 // Yalnız production-da: dev serverdə keş köhnə kodu göstərməsin
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

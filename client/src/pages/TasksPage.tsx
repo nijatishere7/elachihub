@@ -248,7 +248,7 @@ export function TasksPage() {
                     filter === value ? 'bg-raised text-primary-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-ink'
                   }`}
                 >
-                  {label} <span className="nums opacity-70">{countOf(value)}</span>
+                  {label} <span className="nums font-normal">{countOf(value)}</span>
                 </button>
               ))}
             </div>

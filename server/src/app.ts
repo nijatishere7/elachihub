@@ -11,7 +11,15 @@ import notificationRoutes from './routes/notifications';
 import uploadRoutes from './routes/uploads';
 import pushRoutes from './routes/push';
 import internalRoutes from './routes/internal';
-import { errorHandler, notFoundHandler } from './utils/http';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { errorHandler, notFoundHandler, parse } from './utils/http';
+
+const clientErrorSchema = z.object({
+  message: z.string().max(500),
+  stack: z.string().max(4000).optional(),
+  url: z.string().max(300),
+});
 
 // shortcut: sayğaclar proses yaddaşındadır, hər server nüsxəsinin öz limiti olur; bir neçə nüsxədə Redis/Mongo store-a keçin
 const limiter = (limit: number, message: string) =>
@@ -37,8 +45,17 @@ export const createApp = () => {
   app.use(['/api/auth/login', '/api/auth/register', '/api/auth/join-mentor', '/api/auth/change-password', '/api/auth/reset-password'], authLimiter);
   app.use('/api', limiter(600, 'Çox sayda sorğu göndərildi. Bir az sonra yenidən yoxlayın.'));
 
+  // Monitorinq (UptimeRobot, Render health check): baza bağlantısı da yoxlanılır, yoxdursa 503
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', app: 'ƏlaçıHub API' });
+    const dbUp = mongoose.connection.readyState === 1;
+    res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'error', db: dbUp ? 'ok' : 'down', app: 'ƏlaçıHub API' });
+  });
+
+  // Brauzerdə baş verən gözlənilməz xətalar server loguna düşsün (giriş tələb olunmur: xəta giriş səhifəsində də ola bilər)
+  app.post('/api/client-errors', limiter(30, 'Çox sayda xəta hesabatı'), (req, res) => {
+    const { message, stack, url } = parse(clientErrorSchema, req.body);
+    console.error('[client error]', url, message, stack ? `\n${stack}` : '');
+    res.status(204).end();
   });
 
   app.use('/api/auth', authRoutes);
