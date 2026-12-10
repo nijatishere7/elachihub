@@ -193,8 +193,14 @@ export function TasksPage() {
       { replace: true }
     );
 
+  // Kartdakı əməliyyatdan sonra: aktiv siyahı və (açılıbsa) arxiv də yenilənir ki, silinən/dəyişən kart köhnə qalmasın
+  const refreshAll = async () => {
+    await reload();
+    if (archive !== null) await loadArchive();
+  };
+
   const renderCard = (task: TaskItem) => (
-    <TaskCard key={task._id} task={task} user={user} now={now} onChanged={reload} highlighted={task._id === focusId}
+    <TaskCard key={task._id} task={task} user={user} now={now} onChanged={refreshAll} highlighted={task._id === focusId}
       mentees={menteesProgress} onlyMenteeId={menteeId} onDuplicate={duplicate} />
   );
 

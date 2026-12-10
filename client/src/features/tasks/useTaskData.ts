@@ -3,6 +3,8 @@ import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import type { MenteeProgress, Role, TaskItem } from '../../types';
 
+const REFRESH_MS = 60_000;
+
 /**
  * Tapşırıqları və (mentor üçün) mentilərin irəliləyiş hesabatını yükləyir.
  * reload() hər əməliyyatdan sonra çağırılır.
@@ -54,6 +56,26 @@ export function useTaskData(role: Role) {
   }, [load, apply, error]);
 
   useEffect(firstLoad, [firstLoad]);
+
+  // Yeni təhvil, şərh və qərarlar səhifəni yeniləmədən görünsün: hər dəqiqə (tab açıqdırsa) və tətbiqə qayıdanda.
+  // Səssizdir: şəbəkə xətası hər dəqiqə bildiriş göstərməsin, növbəti cəhd yenidən yoxlayır
+  useEffect(() => {
+    let last = Date.now();
+    const refresh = () => {
+      // focus və visibilitychange birlikdə gəlir: qısa aralıqda ikinci sorğu getmir
+      if (document.visibilityState !== 'visible' || Date.now() - last < 5000) return;
+      last = Date.now();
+      load().then(apply).catch(() => {});
+    };
+    const timer = setInterval(refresh, REFRESH_MS);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load, apply]);
 
   const retry = useCallback(() => {
     setLoading(true);

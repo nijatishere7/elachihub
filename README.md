@@ -69,7 +69,7 @@ cd client; npm run lint; npm run build
 | `npm run delete-user -- --email ad@x.az --yes` | İstifadəçini, tapşırıqlarını və fayllarını silir |
 | `npm run report [-- --out hesabat.csv]` | Qruplar üzrə irəliləyiş, istəyə görə CSV |
 | `npm run cleanup-files [-- --yes]` | Heç yerə bağlanmamış köhnə Cloudinary fayllarını silir |
-| `npm run backup [-- --out <qovluq>]` | Bütün bazanı `backups/elachihub-backup-*.json.gz` faylına yazır |
+| `npm run backup [-- --out <qovluq>]` | Bütün bazanı `~/ElachiHub-backups/elachihub-backup-*.json.gz` faylına yazır (layihədən kənarda) |
 | `npm run restore -- --file <yol> [--yes]` | Nüsxəni geri yükləyir; `--yes` olmadan yalnız nə ediləcəyini göstərir |
 
 ## Production
@@ -79,8 +79,8 @@ cd client; npm run lint; npm run build
 - **Client (Vercel):** root `client`, `VITE_API_URL=https://<server>/api`. `vercel.json` SPA yönləndirməsini və `sw.js` keşini idarə edir.
 - **Fayllar (istəyə bağlı):** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Boşsa fayl əlavə etmək gizlənir.
 - **Push (istəyə bağlı):** `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (açarları dəyişməyin, yoxsa cihazlar yenidən yazılmalıdır). Boşsa yalnız tətbiqdaxili bildirişlər işləyir.
-- **Xatırlatmalar (pulsuz Render üçün vacib):** server boş qalanda yatır və daxili taymer dayanır. `CRON_SECRET` (32+ simvol) təyin edin və [cron-job.org](https://cron-job.org)-da 10 dəqiqədən bir `POST https://<server>/api/internal/reminders` işi yaradın, başlıq: `Authorization: Bearer <CRON_SECRET>`. Bu həm serveri oyadır, həm də xatırlatmaları göndərir.
+- **Xatırlatmalar (pulsuz Render üçün vacib):** server boş qalanda yatır və daxili taymer dayanır. `CRON_SECRET` (32+ simvol) təyin edin və [cron-job.org](https://cron-job.org)-da 10 dəqiqədən bir `POST https://<server>/api/internal/reminders` işi yaradın, başlıq: `Authorization: Bearer <CRON_SECRET>`. Bu həm serveri oyadır, həm də xatırlatmaları göndərir. Fayl yükləmə aktivdirsə, ikinci iş yaradın: **gündə bir dəfə** `POST https://<server>/api/internal/cleanup-files` (eyni başlıq), heç yerə bağlanmamış 24 saatdan köhnə faylları Cloudinary-dən silir. Cloudinary Admin API saatlıq limitlidir, bunu tez-tez çağırmayın.
 - **MongoDB Atlas:** Network Access-də Render-in çıxış IP-lərinə (servis → Connect → Outbound) və skript işlədəndə müvəqqəti öz IP-nizə icazə verin; baza istifadəçisinin şifrəsi güclü olsun.
-- **Ehtiyat nüsxəsi:** Atlas M0-da avtomatik nüsxə yoxdur. Həftədə bir `npm run backup` işlədin və faylı repodan kənarda (məs. şəxsi bulud qovluğunda) saxlayın: içində istifadəçi məlumatları var.
+- **Ehtiyat nüsxəsi:** Atlas M0-da avtomatik nüsxə yoxdur. Həftədə bir `npm run backup` işlədin. Fayl şifrələnmir və içində bütün istifadəçi məlumatları (e-poçtlar, şifrə heşləri) var: OneDrive/Dropbox kimi sinxron qovluqda saxlamayın, kənara köçürəndə şifrələnmiş arxivə (məs. 7-Zip AES-256) qoyun.
 
 `JWT_SECRET` yaratmaq: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
