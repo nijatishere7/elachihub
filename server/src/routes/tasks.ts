@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Types } from 'mongoose';
-import Task, { OPEN_STATUSES, TASK_TYPES, groupIncludes, groupMemberFilter, type TaskDoc } from '../models/Task';
+import Task, { TASK_TYPES, groupIncludes, groupMemberFilter, type TaskDoc } from '../models/Task';
 import TaskProgress, { COMMENT_LIMIT, HISTORY_LIMIT, type HistoryAction } from '../models/TaskProgress';
 import Notification from '../models/Notification';
 import User, { approvedMentorId, findApprovedMentees, type UserDoc } from '../models/User';

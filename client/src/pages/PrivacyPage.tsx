@@ -24,7 +24,7 @@ export function PrivacyPage() {
         <p>
           Giriş tokeni, yarımçıq təhvil qeydləri, mentorların hazır rəy şablonları və tapşırıq bölmələrinin açıq/bağlı vəziyyəti
           brauzerin yaddaşında (localStorage), tətbiq faylları isə
-          internetsiz açılmaq üçün keşdə saxlanılır. Reklam və izləmə kukiləri, analitika xidmətləri istifadə olunmur.
+          internetsiz açılmaq üçün keşdə saxlanılır. Reklam və izləmə kukiləri, analitika xidmətləri istifadə olunmur. Tətbiqdə gözlənilməz texniki xəta baş verəndə yalnız xətanın mətni və səhifənin ünvanı server loguna yazılır.
         </p>
       </DocSection>
 

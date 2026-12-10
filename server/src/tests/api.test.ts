@@ -1257,3 +1257,116 @@ describe('update-user skripti', () => {
     assert.deepEqual(await updateUser('duzgun@test.az', { fullName: 'Düzgün Ad' }, true), []);
   });
 });
+
+describe('Əməliyyat sabitliyi: sağlamlıq, xəta hesabatı, CORS, paralel qərar, şərh limiti', () => {
+  test('hazırlıq: mentor və 2 təsdiqli menti', async () => {
+    const mentor = await register('Mentor Op', 'mentor', await createInvite('Mentor Op'));
+    s.mop = mentor.body;
+    for (const key of ['opa', 'opb'] as const) {
+      s[key] = (await register(`Menti ${key.toUpperCase()}x`, 'mentee', mentor.body.user.inviteCode)).body;
+      await api('POST', `/mentor/mentees/${s[key].user.id}/approve`, undefined, s.mop.token);
+    }
+  });
+
+  test('sağlamlıq yoxlaması baza bağlantısını da bildirir', async () => {
+    const r = await api('GET', '/health');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.db, 'ok');
+  });
+
+  test('brauzer xətası qəbul olunur, yanlış formatda 400', async () => {
+    assert.equal((await api('POST', '/client-errors', { message: 'TypeError: x', url: '/' })).status, 204);
+    assert.equal((await api('POST', '/client-errors', { message: 5 })).status, 400);
+  });
+
+  test('icazəsiz origin-ə CORS başlığı verilmir', async () => {
+    const evil = await fetch(`${base}/api/health`, { headers: { Origin: 'https://evil.example' } });
+    assert.equal(evil.headers.get('access-control-allow-origin'), null);
+    const ok = await fetch(`${base}/api/health`, { headers: { Origin: env.clientOrigins[0] } });
+    assert.equal(ok.headers.get('access-control-allow-origin'), env.clientOrigins[0]);
+  });
+
+  test('mentor təsdiqi ilə menti geri götürməsi eyni anda gələndə yalnız biri keçir', async () => {
+    const t = await api('POST', '/tasks', { title: 'Paralel', type: 'private', assignedToId: s.opa.user.id, deadline: inHours(30) }, s.mop.token);
+    for (let round = 0; round < 5; round++) {
+      assert.equal((await api('POST', `/tasks/${t.body._id}/submit`, { submissionNote: `cəhd ${round}` }, s.opa.token)).status, 200);
+      const [review, withdraw] = await Promise.all([
+        api('POST', `/tasks/${t.body._id}/review`, { decision: 'request_changes', feedback: 'düzəlt' }, s.mop.token),
+        api('PATCH', `/tasks/${t.body._id}/status`, { status: 'in_progress' }, s.opa.token),
+      ]);
+      assert.deepEqual([review.status, withdraw.status].sort(), [200, 409], `round ${round}`);
+    }
+  });
+
+  test('şərh sayı 100-ü keçəndə ən köhnəsi düşür', async () => {
+    const t = await api('POST', '/tasks', { title: 'Çox şərh', type: 'private', assignedToId: s.opb.user.id, deadline: inHours(30) }, s.mop.token);
+    const old = Array.from({ length: 100 }, (_, i) => ({ by: s.opb.user.id, text: `şərh ${i}`, at: new Date(Date.now() - (100 - i) * 1000) }));
+    await TaskProgress.updateOne({ taskId: t.body._id, menteeId: s.opb.user.id }, { $set: { comments: old } });
+    const r = await api('POST', `/tasks/${t.body._id}/comments`, { text: 'ən yeni' }, s.opb.token);
+    assert.equal(r.status, 201);
+    assert.equal(r.body.comments.length, 100);
+    assert.equal(r.body.comments[0].text, 'şərh 1');
+    assert.equal(r.body.comments.at(-1).text, 'ən yeni');
+    s.opbTask = t.body;
+  });
+
+  test('qrupdan çıxarılan menti şərh yaza və "oxundu" deyə bilmir', async () => {
+    assert.equal((await api('DELETE', `/mentor/mentees/${s.opb.user.id}`, undefined, s.mop.token)).status, 200);
+    const comment = await api('POST', `/tasks/${s.opbTask._id}/comments`, { text: 'salam' }, s.opb.token);
+    const seen = await api('POST', `/tasks/${s.opbTask._id}/comments/seen`, {}, s.opb.token);
+    assert.equal(comment.status, 404);
+    assert.equal(seen.status, 404);
+  });
+});
+
+describe('Koordinator skriptləri (ayrı prosesdə, test bazasında)', () => {
+  /** Skripti real CLI kimi işə salır; MONGO_URI açıq ötürülür ki, .env-dəki real baza heç vaxt istifadə olunmasın */
+  const runScript = async (file: string, args: string[]) => {
+    const { execFile } = await import('node:child_process');
+    const uri = mongo.getUri('elachihub_test');
+    assert.match(uri, /^mongodb:\/\/127\.0\.0\.1/);
+    return new Promise<{ code: number; out: string }>((resolve) => {
+      execFile(process.execPath, ['--import', 'tsx', `src/scripts/${file}`, ...args], { env: { ...process.env, MONGO_URI: uri } }, (err, stdout, stderr) =>
+        resolve({ code: err ? Number(err.code ?? 1) : 0, out: stdout + stderr })
+      );
+    });
+  };
+
+  test('hazırlıq: iki mentor və menti', async () => {
+    s.sa = (await register('Mentor Sa', 'mentor', await createInvite('Mentor Sa'))).body;
+    s.sb = (await register('Mentor Sb', 'mentor', await createInvite('Mentor Sb'))).body;
+    s.sm = (await register('Menti Smx', 'mentee', s.sa.user.inviteCode)).body;
+    await api('POST', `/mentor/mentees/${s.sm.user.id}/approve`, undefined, s.sa.token);
+  });
+
+  test('transfer-mentees: menti yeni mentora təsdiqlənmiş keçir', async () => {
+    const r = await runScript('transferMentees.ts', ['--mentee', s.sm.user.email, '--to', s.sb.user.email]);
+    assert.equal(r.code, 0, r.out);
+    const list = await api('GET', '/mentor/mentees', undefined, s.sb.token);
+    assert.ok(list.body.approved.some((m: { id: string }) => m.id === s.sm.user.id));
+    assert.ok(!(await api('GET', '/mentor/mentees', undefined, s.sa.token)).body.approved.some((m: { id: string }) => m.id === s.sm.user.id));
+  });
+
+  test('deactivate-user: mentisi olan mentor bağlanmır; menti bağlananda sessiyası dərhal bitir', async () => {
+    const blocked = await runScript('deactivateUser.ts', ['--email', s.sb.user.email]);
+    assert.notEqual(blocked.code, 0);
+    assert.match(blocked.out, /mentisi var/);
+
+    const r = await runScript('deactivateUser.ts', ['--email', s.sm.user.email]);
+    assert.equal(r.code, 0, r.out);
+    assert.equal((await api('GET', '/auth/me', undefined, s.sm.token)).status, 401);
+    assert.equal((await api('POST', '/auth/login', { email: s.sm.user.email, password: 'Parol123!' })).status, 403);
+  });
+
+  test('delete-user: --yes olmadan toxunmur; təsdiqlə istifadəçi və tapşırıqları silinir', async () => {
+    const t = await api('POST', '/tasks', { title: 'Silinəcək', type: 'personal', deadline: inHours(30) }, s.sa.token);
+    const preview = await runScript('deleteUser.ts', ['--email', s.sa.user.email]);
+    assert.equal(preview.code, 0, preview.out);
+    assert.ok(await User.exists({ _id: s.sa.user.id }));
+
+    const r = await runScript('deleteUser.ts', ['--email', s.sa.user.email, '--yes']);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(await User.exists({ _id: s.sa.user.id }), null);
+    assert.equal(await Task.exists({ _id: t.body._id }), null);
+  });
+});

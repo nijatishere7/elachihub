@@ -5,7 +5,7 @@ import { formatDeadline } from '../../utils/datetime';
 import { inputClass, smallPrimaryButtonClass } from '../../components/ui';
 import type { Comment } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
-import type { RunAction } from './taskMeta';
+import { countUnread, type RunAction } from './taskMeta';
 
 interface Props {
   taskId: string;
@@ -32,9 +32,7 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
     c.fromMentee ? (viewer === 'mentee' ? 'Siz' : menteeName) : viewer === 'mentor' ? 'Siz' : 'Mentor';
 
   // Yeni şərh: qarşı tərəfin, sonuncu baxışdan sonra yazdığı
-  const seenMs = Math.max(seenAt ? Date.parse(seenAt) : 0, seenLocal ? Date.parse(seenLocal) : 0);
-  const fromOther = (c: Comment) => c.fromMentee !== (viewer === 'mentee');
-  const unread = comments.filter((c) => fromOther(c) && Date.parse(c.at) > seenMs).length;
+  const unread = countUnread(comments, viewer, seenAt, seenLocal);
 
   const toggle = () => {
     // Açanda (və açıq ikən yeni şərh gəlibsə, bağlayanda) oxundu sayılır

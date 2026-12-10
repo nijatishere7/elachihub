@@ -1,4 +1,4 @@
-import type { HistoryAction, TaskItem, TaskStatus, TaskType, User } from '../../types';
+import type { Comment, HistoryAction, TaskItem, TaskStatus, TaskType, User } from '../../types';
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
   todo: 'Görüləcək',
@@ -128,3 +128,9 @@ export const oldestSubmission = (task: TaskItem): number =>
     ...(task.assignees ?? []).filter((a) => a.status === 'submitted' && a.submittedAt).map((a) => new Date(a.submittedAt!).getTime()),
     Infinity
   );
+
+/** Qarşı tərəfin, sonuncu baxışdan (serverdəki və ya bu səhifədə indicə açılan) sonra yazdığı şərhlərin sayı */
+export const countUnread = (comments: Comment[], viewer: User['role'], seenAt?: string | null, seenLocal?: string | null): number => {
+  const seenMs = Math.max(seenAt ? Date.parse(seenAt) : 0, seenLocal ? Date.parse(seenLocal) : 0);
+  return comments.filter((c) => c.fromMentee !== (viewer === 'mentee') && Date.parse(c.at) > seenMs).length;
+};
