@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import User from '../models/User';
+import type { Types } from 'mongoose';
+import User, { type MentorLinkStatus } from '../models/User';
 import { protect, requirePasswordChanged, requireRole, currentUser, type AuthRequest } from '../middleware/auth';
 import { HttpError, objectId, parse } from '../utils/http';
 import { generateCode, generateUniqueInviteCode, hashCode, RESET_CODE_TTL_MS } from '../utils/codes';
@@ -34,7 +35,7 @@ router.get('/mentees', async (req: AuthRequest, res) => {
   });
 });
 
-const findMyMentee = async (mentorId: unknown, menteeId: string, statuses: string[]) => {
+const findMyMentee = async (mentorId: Types.ObjectId, menteeId: string, statuses: MentorLinkStatus[]) => {
   const mentee = await User.findOne({
     _id: menteeId,
     role: 'mentee',

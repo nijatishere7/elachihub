@@ -13,6 +13,8 @@ export function useTaskData(role: Role) {
   const [menteesProgress, setMenteesProgress] = useState<MenteeProgress[]>([]);
   const [loading, setLoading] = useState(true);
   const [archivedCount, setArchivedCount] = useState(0);
+  // İlk yükləmə alınmayıbsa boş siyahı "tapşırıq yoxdur" kimi görünməsin: səhifə xəta və təkrar cəhd göstərir
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     const [tasksRes, progressRes] = await Promise.all([
@@ -30,6 +32,7 @@ export function useTaskData(role: Role) {
     setTasks(data.tasks);
     setMenteesProgress(data.progress);
     setArchivedCount(data.archived);
+    setFailed(false);
   }, []);
 
   const reload = useCallback(async () => {
@@ -40,14 +43,24 @@ export function useTaskData(role: Role) {
     }
   }, [load, apply, error]);
 
-  useEffect(() => {
+  const firstLoad = useCallback(() => {
     load()
       .then(apply)
-      .catch((err) => error(getErrorMessage(err, 'Məlumatlar yüklənmədi')))
+      .catch((err) => {
+        setFailed(true);
+        error(getErrorMessage(err, 'Məlumatlar yüklənmədi'));
+      })
       .finally(() => setLoading(false));
   }, [load, apply, error]);
 
-  return { tasks, menteesProgress, archivedCount, loading, reload };
+  useEffect(firstLoad, [firstLoad]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    firstLoad();
+  }, [firstLoad]);
+
+  return { tasks, menteesProgress, archivedCount, loading, failed, retry, reload };
 }
 
 /** "Gecikir" hesablamaları üçün hər dəqiqə yenilənən cari vaxt */
