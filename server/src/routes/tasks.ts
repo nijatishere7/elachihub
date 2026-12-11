@@ -341,6 +341,11 @@ router.patch('/:id/status', async (req: AuthRequest, res) => {
   if (progress.status === 'done') {
     throw new HttpError(409, 'Bu tapşırıq artıq mentor tərəfindən təsdiqlənib');
   }
+  // Düzəliş istənilib: menti işi yenidən təhvil verir, statusu əl ilə dəyişmir (interfeys də bunu təklif etmir).
+  // Bu həm də yarışı bağlayır: geri götürmə mentorun qərarından sonra çatanda qərarın üstünə yazılmır, 409 alır.
+  if (progress.status === 'changes_requested') {
+    throw new HttpError(409, 'Mentorunuz düzəliş istəyib. İşi düzəldib yenidən təhvil verin');
+  }
 
   const withdrawing = progress.status === 'submitted';
   // Status filtrdədir: oxuma ilə yazma arasında mentor qərar veribsə, üzərinə yazılmır
