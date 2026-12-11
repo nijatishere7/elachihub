@@ -1,5 +1,5 @@
 import { env } from './config/env';
-import { connectDB } from './config/db';
+import { connectDB, disconnectDB } from './config/db';
 import { runMigrations } from './config/migrations';
 import { createApp } from './app';
 import { startReminderScheduler } from './services/reminders';
@@ -13,10 +13,23 @@ const start = async () => {
   console.log('MongoDB bağlantısı uğurludur');
   await runMigrations();
 
-  createApp().listen(env.port, () => {
+  const server = createApp().listen(env.port, () => {
     console.log(`Server http://localhost:${env.port} ünvanında işləyir`);
   });
-  startReminderScheduler();
+  const scheduler = startReminderScheduler();
+
+  // Render yeni versiyanı yayanda SIGTERM göndərir: yeni sorğu qəbul etmə, işdə olanları bitir, sonra çıx
+  const shutdown = (signal: string) => {
+    console.log(`${signal} alındı, server dayandırılır`);
+    clearInterval(scheduler);
+    setTimeout(() => process.exit(1), 10_000).unref();
+    server.close(() => {
+      disconnectDB().finally(() => process.exit(0));
+    });
+    server.closeIdleConnections();
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 };
 
 start().catch((err) => {

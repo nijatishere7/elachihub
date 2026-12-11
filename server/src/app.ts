@@ -22,13 +22,14 @@ const clientErrorSchema = z.object({
 });
 
 // shortcut: sayğaclar proses yaddaşındadır, hər server nüsxəsinin öz limiti olur; bir neçə nüsxədə Redis/Mongo store-a keçin
-const limiter = (limit: number, message: string) =>
+const limiter = (limit: number, message: string, skipSuccessfulRequests = false) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { message },
+    skipSuccessfulRequests,
     skip: () => env.isTest,
   });
 
@@ -40,9 +41,11 @@ export const createApp = () => {
   app.use(cors({ origin: env.clientOrigins, exposedHeaders: ['X-Archived-Count', RENEWED_TOKEN_HEADER] }));
   app.use(express.json({ limit: '50kb' }));
 
-  // Brute-force qorunması: giriş/qeydiyyat/kod daxil etmə üçün sərt limit
-  const authLimiter = limiter(20, 'Çox sayda cəhd edildi. 15 dəqiqə sonra yenidən yoxlayın.');
+  // Brute-force qorunması: yalnız uğursuz cəhdlər sayılır, ona görə eyni Wi-Fi-dan (tanışlıq görüşü, yataqxana) çox adam rahat daxil olur
+  const authLimiter = limiter(20, 'Çox sayda uğursuz cəhd edildi. 15 dəqiqə sonra yenidən yoxlayın.', true);
   app.use(['/api/auth/login', '/api/auth/register', '/api/auth/join-mentor', '/api/auth/change-password', '/api/auth/reset-password'], authLimiter);
+  // Uğurlu qeydiyyat yuxarıda sayılmır: bir ünvandan kütləvi hesab yaradılmasın deyə ayrıca, daha geniş limit
+  app.use('/api/auth/register', limiter(60, 'Bu şəbəkədən çox sayda qeydiyyat edildi. 15 dəqiqə sonra yenidən yoxlayın.'));
   app.use('/api', limiter(600, 'Çox sayda sorğu göndərildi. Bir az sonra yenidən yoxlayın.'));
 
   // Monitorinq (UptimeRobot, Render health check): baza bağlantısı da yoxlanılır, yoxdursa 503

@@ -122,6 +122,13 @@ describe('Mentor qeydiyyatı (birdəfəlik dəvət kodu)', () => {
     const r = await register('Mentor B', 'mentor', await createInvite('x'));
     assert.equal(r.status, 409);
   });
+
+  test('yanlış kodla mövcud e-poçtun qeydiyyatda olduğu bilinmir', async () => {
+    for (const role of ['mentor', 'mentee'] as const) {
+      const r = await register('Mentor B', role, 'ELC-XXXX-XXXX');
+      assert.equal(r.status, 400, role);
+    }
+  });
 });
 
 describe('Menti qoşulması və mentor təsdiqi', () => {
