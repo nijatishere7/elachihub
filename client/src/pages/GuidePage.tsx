@@ -9,6 +9,7 @@ const SECTIONS = [
   { id: 'tapsiriqlar', title: 'Tapşırıqlar səhifəsi' },
   { id: 'menti', title: 'Mentilər üçün' },
   { id: 'mentor', title: 'Mentorlar üçün' },
+  { id: 'numuneler', title: 'Qrup nümunələri' },
   { id: 'fayllar', title: 'Fayllar' },
   { id: 'sifre', title: 'Şifrə' },
 ] as const;
@@ -40,7 +41,7 @@ export function GuidePage() {
         <ul className={docListClass}>
           <li>Profil səhifəsində "Telefon bildirişləri" bölməsindən aktiv edin. Brauzer icazə istəyəndə "İcazə ver" seçin.</li>
           <li><b>iPhone-da</b> bildiriş yalnız əsas ekrana əlavə edilmiş tətbiqdə işləyir, Safari tabında yox.</li>
-          <li>Yeni tapşırıq, təhvil, yoxlama nəticəsi və şərh barədə xəbər gəlir. Son tarixə 24 saatdan az qalanda və iş hələ təhvil verilməyibsə, bir dəfə xatırlatma gəlir.</li>
+          <li>Yeni tapşırıq, təhvil, yoxlama nəticəsi, şərh və işiniz nümunə seçiləndə xəbər gəlir. Son tarixə 24 saatdan az qalanda və iş hələ təhvil verilməyibsə, bir dəfə xatırlatma gəlir.</li>
           <li>Hesabdan çıxanda bu cihaza bildirişlər dayanır. İstənilən vaxt Profil səhifəsindən söndürə bilərsiniz.</li>
           <li>Bildiriş gəlmirsə: telefonun ayarlarında ƏlaçıHub (və ya brauzer) üçün bildirişlərin açıq olduğunu yoxlayın.</li>
         </ul>
@@ -75,6 +76,16 @@ export function GuidePage() {
           <li><b>Yoxlama:</b> Tapşırıqlar səhifəsində "Yoxlama gözləyir" düyməsinə basın: yalnız yoxlanmamış işlər qalır, ən köhnə təhvil birinci. Düzəliş istəyəndə rəy yazmaq məcburidir.</li>
           <li><b>Tapşırıq növləri:</b> qrup (bütün qrupa və ya seçilmiş mentilərə), fərdi (bir mentiyə), şəxsi (yalnız özünüz üçün).</li>
           <li>Tamamlanmış və son tarixindən 14 gün keçmiş tapşırıqlar siyahının altındakı Arxivə keçir.</li>
+        </ul>
+      </DocSection>
+
+      <DocSection id="numuneler" title={title('numuneler')}>
+        <p>Qrup tapşırığında yaxşı işlər qrup yoldaşlarına nümunə ola bilər. Paylaşma yalnız mentinin öz seçimi ilədir.</p>
+        <ul className={docListClass}>
+          <li><b>Menti, paylaşmaq:</b> təhvil formasında "Qrup yoldaşlarım bu işi nümunə kimi görə bilsin" seçin. Bunu təhvildən sonra da kartdakı eyni seçimlə aça və ya dayandıra bilərsiniz. İş yalnız mentor təsdiqləyəndən sonra görünür: qeydiniz və fayllarınız, mentor rəyi və şərhlər isə yox.</li>
+          <li><b>Menti, baxmaq:</b> kartın altındakı "Qrup nümunələri" düyməsinə basın. Öz işinizi təhvil verməmişsinizsə, yalnız mentorun seçdiyi nümunələri görürsünüz; təhvil verəndən sonra paylaşılmış bütün işlər görünür.</li>
+          <li><b>Mentor:</b> menti işini paylaşıbsa, sətirdə "Paylaşılıb" nişanı görünür. Təsdiqlədiyiniz paylaşılmış işdə "Nümunə kimi seç" düyməsi işi siyahının əvvəlinə qaldırır və mentiyə bildiriş göndərir. Yenidən basanda seçim götürülür.</li>
+          <li><b>Söndürmək:</b> tapşırıq yaradanda və ya redaktə edəndə "Mentilər təhvillərini qrupla paylaşa bilsin" seçimini götürsəniz, o tapşırıqda paylaşma bağlanır və paylaşılmış işlər hamıdan gizlənir.</li>
         </ul>
       </DocSection>
 
