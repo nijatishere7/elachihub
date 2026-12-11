@@ -71,6 +71,7 @@ cd client; npm run lint; npm run build
 | `npm run cleanup-files [-- --yes]` | Heç yerə bağlanmamış köhnə Cloudinary fayllarını silir |
 | `npm run backup [-- --out <qovluq>]` | Bütün bazanı `~/ElachiHub-backups/elachihub-backup-*.json.gz` faylına yazır (layihədən kənarda) |
 | `npm run restore -- --file <yol> [--yes]` | Nüsxəni geri yükləyir; `--yes` olmadan yalnız nə ediləcəyini göstərir |
+| `npm run reset-all [-- --confirm <baza-adı>]` | **Hər şeyi silir**: bütün kolleksiyalar və Cloudinary-dəki `elachihub/` faylları. `--confirm` olmadan yalnız sayları göstərir; silmək üçün baza adını yazın. İndekslər qalır; sonra yeni `mentor-invite` lazımdır |
 
 ## Production
 
