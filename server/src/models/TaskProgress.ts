@@ -88,5 +88,7 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
 TaskProgressSchema.index({ taskId: 1, menteeId: 1 }, { unique: true });
 TaskProgressSchema.index({ menteeId: 1 });
 TaskProgressSchema.index({ taskId: 1, shareWithGroup: 1 });
+// Fayl hələ istifadədədirmi (silmə, gündəlik təmizlik): bütün kolleksiyanı skan etməsin
+TaskProgressSchema.index({ 'attachments.publicId': 1 });
 
 export default mongoose.model<ITaskProgress>('TaskProgress', TaskProgressSchema);

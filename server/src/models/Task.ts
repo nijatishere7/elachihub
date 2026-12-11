@@ -66,6 +66,8 @@ TaskSchema.index({ creatorId: 1, deadline: 1 });
 TaskSchema.index({ mentorId: 1, type: 1 });
 TaskSchema.index({ assignedToId: 1, type: 1 });
 TaskSchema.index({ deadline: 1 });
+// Fayl hələ istifadədədirmi (silmə, gündəlik təmizlik): bütün kolleksiyanı skan etməsin
+TaskSchema.index({ 'attachments.publicId': 1 });
 
 export default mongoose.model<ITask>('Task', TaskSchema);
 

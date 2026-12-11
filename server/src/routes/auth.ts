@@ -89,6 +89,13 @@ const authResponse = async (res: Response, user: UserDoc, status = 200) => {
 router.post('/register', async (req, res) => {
   const { fullName, email, password, role, code } = parse(registerSchema, req.body);
 
+  // Əvvəl kod yoxlanılır: e-poçtun qeydiyyatda olub-olmadığını yalnız etibarlı kodu olan biri öyrənə bilər
+  const codeValid =
+    role === 'mentor'
+      ? await MentorInvite.exists({ codeHash: hashCode(code), usedAt: null, expiresAt: { $gt: new Date() } })
+      : await User.exists({ role: 'mentor', inviteCode: code, deactivatedAt: null });
+  if (!codeValid) throw new HttpError(400, INVALID_CODE);
+
   if (await User.exists({ email })) {
     throw new HttpError(409, 'Bu e-poçt ilə artıq hesab mövcuddur');
   }
