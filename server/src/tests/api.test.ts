@@ -1444,7 +1444,7 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
   test('cavabda yalnız icazəli sahələr var: rəy, şərh, tarixçə, e-poçt getmir', async () => {
     const r = await shared(s.shTask._id, s.shb.token);
     const [item] = r.body;
-    assert.deepEqual(Object.keys(item).sort(), ['attachments', 'author', 'featured', 'submissionNote', 'submittedAt']);
+    assert.deepEqual(Object.keys(item).sort(), ['attachments', 'author', 'submissionNote', 'submittedAt']);
     assert.deepEqual(Object.keys(item.author).sort(), ['fullName', 'id']);
     assert.equal(item.author.id, s.sha.user.id);
     assert.equal(item.submissionNote, 'A-nın essesi');
@@ -1456,19 +1456,15 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
     }
   });
 
-  test('hələ təhvil verməyən yalnız mentorun seçdiyi nümunəni görür', async () => {
-    assert.deepEqual((await shared(s.shTask._id, s.shc.token)).body, []);
-    assert.equal((await api('POST', `/tasks/${s.shTask._id}/feature`, { menteeId: s.sha.user.id, featured: true }, s.sh.token)).status, 200);
+  test('öz işini hələ təhvil verməyən menti də təsdiqlənmiş paylaşılmış işi görür', async () => {
+    const own = (await api('GET', '/tasks', undefined, s.shc.token)).body.find((t: { _id: string }) => t._id === s.shTask._id);
+    assert.equal(own.myProgress.status, 'todo');
     const r = await shared(s.shTask._id, s.shc.token);
-    assert.equal(r.body.length, 1);
-    assert.equal(r.body[0].featured, true);
+    assert.deepEqual(r.body.map((x: { author: { id: string } }) => x.author.id), [s.sha.user.id]);
+  });
 
-    // Müəllif bir dəfə bildiriş alır, təkrar seçim yeni bildiriş yaratmır
-    assert.equal((await api('POST', `/tasks/${s.shTask._id}/feature`, { menteeId: s.sha.user.id, featured: true }, s.sh.token)).status, 200);
-    const n = await api('GET', '/notifications', undefined, s.sha.token);
-    const featuredNotes = n.body.items.filter((x: { type: string }) => x.type === 'submission_featured');
-    assert.equal(featuredNotes.length, 1);
-    assert.match(featuredNotes[0].text, /"Esse".*nümunə/);
+  test('"nümunə seçmə" funksiyası yoxdur', async () => {
+    assert.equal((await api('POST', `/tasks/${s.shTask._id}/feature`, { menteeId: s.sha.user.id, featured: true }, s.sh.token)).status, 404);
   });
 
   test('öz işi, paylaşılmamış və təsdiqlənməmiş işlər siyahıya düşmür', async () => {
@@ -1485,14 +1481,6 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
     assert.deepEqual((await shared(s.shTask._id, s.sh.token)).body.map((x: { author: { id: string } }) => x.author.id), [s.sha.user.id]);
   });
 
-  test('nümunəni yalnız tapşırığın mentoru, yalnız paylaşılmış və təsdiqlənmiş işdə seçir', async () => {
-    const feature = (menteeId: string, token: string) => api('POST', `/tasks/${s.shTask._id}/feature`, { menteeId, featured: true }, token);
-    assert.equal((await feature(s.shc.user.id, s.sh.token)).status, 409); // düzəlişdədir
-    assert.equal((await feature(s.shb.user.id, s.sh.token)).status, 409); // paylaşılmayıb
-    assert.equal((await feature(s.sha.user.id, s.shb.token)).status, 404);
-    assert.equal((await feature(s.sha.user.id, s.sho.token)).status, 404);
-  });
-
   test('başqa qrup, başqa mentor və tapşırığa daxil olmayan menti heç nə görmür', async () => {
     assert.equal((await shared(s.shTask._id, s.shx.token)).status, 404);
     assert.equal((await shared(s.shTask._id, s.sho.token)).status, 404);
@@ -1505,15 +1493,14 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
     assert.ok(!JSON.stringify(list.body).includes('A-nın essesi'));
   });
 
-  test('paylaşma dayandırılanda dərhal gizlənir və nümunə seçimi silinir', async () => {
+  test('paylaşma dayandırılanda dərhal gizlənir, yenidən açanda qayıdır', async () => {
     const off = await api('PATCH', `/tasks/${s.shTask._id}/share`, { share: false }, s.sha.token);
     assert.equal(off.status, 200);
-    assert.equal(off.body.progress.featured, false);
+    assert.equal(off.body.progress.shareWithGroup, false);
     assert.deepEqual((await shared(s.shTask._id, s.shb.token)).body, []);
     assert.equal((await api('PATCH', `/tasks/${s.shTask._id}/share`, { share: true }, s.sha.token)).status, 200);
     const back = await shared(s.shTask._id, s.shb.token);
     assert.equal(back.body.length, 1);
-    assert.equal(back.body[0].featured, false);
   });
 
   test('mentor tapşırıqda paylaşmanı bağlayanda hamıdan gizlənir, açanda qayıdır', async () => {

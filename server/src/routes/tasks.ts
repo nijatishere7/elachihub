@@ -80,11 +80,6 @@ const submitSchema = z.object({
 
 const shareSchema = z.object({ share: z.boolean({ message: 'Paylaşma seçimi yanlışdır' }) });
 
-const featureSchema = z.object({
-  menteeId: objectId,
-  featured: z.boolean({ message: 'Seçim yanlışdır' }),
-});
-
 const commentSchema = z.object({
   text: z.string({ message: 'Şərh yazın' }).trim().min(1, { message: 'Şərh yazın' }).max(1000, { message: 'Şərh ən çox 1000 simvol ola bilər' }),
   menteeId: objectId.optional(),
@@ -140,9 +135,8 @@ const GROUP_ONLY = 'Paylaşma yalnız qrup tapşırığında mümkündür';
 /** Paylaşılan təhvilin fayl linkləri qısa ömürlüdür: paylaşma bağlananda tez etibarsız olsun */
 const SHARED_URL_TTL_S = 15 * 60;
 
-/** Paylaşma seçimini yazmaq üçün sahələr: bağlananda mentorun "nümunə" seçimi də gedir */
-const shareFields = (share: boolean) =>
-  share ? { shareWithGroup: true, sharedAt: new Date() } : { shareWithGroup: false, sharedAt: null, featuredAt: null };
+/** Paylaşma seçimini yazmaq üçün sahələr */
+const shareFields = (share: boolean) => (share ? { shareWithGroup: true, sharedAt: new Date() } : { shareWithGroup: false, sharedAt: null });
 
 const historyEntry = (action: HistoryAction, note: string, by: unknown) => ({
   $push: { history: { $each: [{ action, note, by, at: new Date() }], $slice: -HISTORY_LIMIT } },
@@ -624,32 +618,6 @@ router.patch('/:id/share', async (req: AuthRequest, res) => {
   res.json({ taskId: task._id, progress: serializeProgress(updated, task.deadline) });
 });
 
-// 7e. Mentor paylaşılmış və təsdiqlənmiş işi "Nümunə iş" seçir (və ya seçimi götürür)
-router.post('/:id/feature', async (req: AuthRequest, res) => {
-  const user = currentUser(req);
-  const { menteeId, featured } = parse(featureSchema, req.body);
-  const task = await loadTask(req.params.id);
-
-  if (!isTaskMentor(user, task)) throw new HttpError(404, NOT_FOUND);
-  if (task.type !== 'group') throw new HttpError(400, GROUP_ONLY);
-  if (featured && !task.allowSharing) throw new HttpError(400, SHARING_OFF);
-
-  // Paylaşma və status filtrdədir: menti eyni anda paylaşmanı bağlayıbsa, seçim yazılmır
-  const filter = featured ? { taskId: task._id, menteeId, shareWithGroup: true, status: 'done' as const } : { taskId: task._id, menteeId };
-  const featuredAt = featured ? new Date() : null;
-  const before = await TaskProgress.findOneAndUpdate(filter, { $set: { featuredAt } }, { returnDocument: 'before' });
-  if (!before) throw new HttpError(409, 'Yalnız menti tərəfindən paylaşılmış və təsdiqlənmiş iş nümunə seçilə bilər');
-
-  // Bildiriş yalnız ilk seçimdə: təkrar basanda müəllifə yenidən getmir
-  if (featured && !before.featuredAt) {
-    await notify([before.menteeId], 'submission_featured', `Mentorunuz ${quote(task.title)} tapşırığındakı işinizi qrupa nümunə kimi seçdi`, task._id, {
-      body: quote(task.title),
-    });
-  }
-  before.featuredAt = featuredAt;
-  res.json({ taskId: task._id, menteeId, progress: serializeProgress(before, task.deadline) });
-});
-
 /**
  * Qrup yoldaşlarının paylaşdığı işlər. Yalnız bu siyahı sahələri göndərilir:
  * mentor rəyi, şərhlər, tarixçə, e-poçt və gecikmə qeydi heç vaxt başqa mentiyə getmir.
@@ -658,7 +626,6 @@ const serializeSharedSubmission = (p: ITaskProgress, author: { _id: unknown; ful
   author: { id: String(author._id), fullName: author.fullName },
   submissionNote: p.submissionNote,
   submittedAt: p.submittedAt,
-  featured: !!p.featuredAt,
   attachments: serializeAttachments(p.attachments, SHARED_URL_TTL_S),
 });
 
@@ -675,13 +642,8 @@ router.get('/:id/shared', async (req: AuthRequest, res) => {
     return;
   }
 
-  const filter: Record<string, unknown> = { taskId: task._id, shareWithGroup: true, status: 'done', menteeId: { $ne: user._id } };
-  if (!isMentor) {
-    // Öz işini hələ təhvil verməyən yalnız mentorun seçdiyi nümunələri görür: hazır işi köçürmək olmasın
-    const own = await TaskProgress.findOne({ taskId: task._id, menteeId: user._id }).select('status');
-    if (!own || own.status === 'todo' || own.status === 'in_progress') filter.featuredAt = { $ne: null };
-  }
-  const rows = await TaskProgress.find(filter).sort({ featuredAt: -1, submittedAt: 1 });
+  // Öz təhvilindən asılı olmayaraq, qrupun hər iştirakçısı paylaşılmış və təsdiqlənmiş işləri görür
+  const rows = await TaskProgress.find({ taskId: task._id, shareWithGroup: true, status: 'done', menteeId: { $ne: user._id } }).sort({ submittedAt: 1 });
 
   // Müəllif hələ də bu mentorun təsdiqlənmiş, aktiv mentisi və tapşırığın iştirakçısı olmalıdır
   const authors = await User.find({

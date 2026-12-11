@@ -13,8 +13,7 @@ export type NotificationType =
   | 'join_rejected'
   | 'removed_from_group'
   | 'comment'
-  | 'password_reset'
-  | 'submission_featured';
+  | 'password_reset';
 
 export const NOTIFICATION_TYPES: NotificationType[] = [
   'task_assigned',
@@ -30,7 +29,6 @@ export const NOTIFICATION_TYPES: NotificationType[] = [
   'removed_from_group',
   'comment',
   'password_reset',
-  'submission_featured',
 ];
 
 export interface INotification {

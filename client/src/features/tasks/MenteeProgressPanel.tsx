@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, RotateCcw, Send, Star, Undo2 } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Send, Undo2 } from 'lucide-react';
 import api from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
 import { inputClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
@@ -32,7 +32,6 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
   const sharable = canShare(task, user);
   const shared = !!progress.shareWithGroup;
   const [sharing, setSharing] = useState(false);
-  const { confirm } = useFeedback();
 
   const submit = (submissionNote: string, attachments: AttachmentRef[], shareWithGroup: boolean) =>
     run(
@@ -42,14 +41,6 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
     );
 
   const toggleShare = async (share: boolean) => {
-    if (!share && progress.featured) {
-      const ok = await confirm({
-        title: 'Paylaşma dayandırılsın?',
-        message: 'Mentor bu işi qrupa nümunə kimi seçib. Paylaşmanı dayandırsanız, iş qrup yoldaşlarından gizlənəcək və nümunə seçimi götürüləcək.',
-        confirmText: 'Dayandır',
-      });
-      if (!ok) return;
-    }
     setSharing(true);
     await run(
       () => api.patch(`/tasks/${task._id}/share`, { share }),
@@ -88,11 +79,6 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
           <p className="inline-flex items-center gap-1.5 font-medium text-primary-ink">
             <CheckCircle2 className="w-4 h-4" aria-hidden /> Mentor işinizi təsdiqlədi
           </p>
-          {progress.featured && shared && task.allowSharing !== false && (
-            <p className="inline-flex items-center gap-1.5 font-medium text-primary-ink">
-              <Star className="w-4 h-4" aria-hidden /> Mentor işinizi qrupa nümunə kimi seçdi
-            </p>
-          )}
           {progress.mentorFeedback && (
             <p className="whitespace-pre-wrap break-words">
               <LinkifiedText text={progress.mentorFeedback} />
@@ -154,7 +140,7 @@ export function MenteeProgressPanel({ task, progress, now, run }: Props) {
         <ProgressHistory history={progress.history} />
         <CommentThread taskId={task._id} menteeName="" viewer="mentee" comments={progress.comments ?? []}
           seenAt={progress.menteeSeenAt} run={run} />
-        {sharable && <SharedExamples taskId={task._id} ownStatus={progress.status} />}
+        {sharable && <SharedExamples taskId={task._id} />}
       </div>
     </div>
   );

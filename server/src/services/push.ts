@@ -53,7 +53,6 @@ export const PUSH_TITLES: Record<NotificationType, string> = {
   removed_from_group: 'Qrupdan çıxarıldınız',
   comment: 'Yeni şərh',
   password_reset: 'Şifrə sıfırlama kodu',
-  submission_featured: 'İşiniz nümunə seçildi',
 };
 
 /** Bildirişin açacağı səhifə (client-dəki NotificationBell ilə eyni qayda) */
