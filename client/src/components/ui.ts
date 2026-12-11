@@ -5,13 +5,15 @@ export const inputClass =
 export const labelClass = 'block text-sm font-medium text-ink mb-1.5';
 export const hintClass = 'text-sm text-muted';
 
-// Toxunma ekranında hər düymə ən azı 44px (Apple-ın tövsiyəsi)
-const button = 'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed pointer-coarse:min-h-11';
-export const primaryButtonClass = `${button} px-4 py-2.5 text-sm bg-primary text-on-primary hover:bg-primary-hover`;
-export const secondaryButtonClass = `${button} px-4 py-2.5 text-sm bg-surface border border-line-strong text-ink hover:bg-surface-2`;
-export const dangerButtonClass = `${button} px-4 py-2.5 text-sm bg-danger text-white hover:brightness-110`;
-export const smallPrimaryButtonClass = `${button} px-3 py-1.5 text-sm bg-primary text-on-primary hover:bg-primary-hover`;
-export const smallSecondaryButtonClass = `${button} px-3 py-1.5 text-sm bg-surface border border-line-strong text-ink hover:bg-surface-2`;
+const button = 'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+// Toxunma ekranında: əsas düymələr 44px (Apple-ın tövsiyəsi), kart içindəki kiçik düymələr 38px ki, kartda ağır görünməsin
+const big = `${button} pointer-coarse:min-h-11`;
+const small = `${button} pointer-coarse:min-h-[38px]`;
+export const primaryButtonClass = `${big} px-4 py-2.5 text-sm bg-primary text-on-primary hover:bg-primary-hover`;
+export const secondaryButtonClass = `${big} px-4 py-2.5 text-sm bg-surface border border-line-strong text-ink hover:bg-surface-2`;
+export const dangerButtonClass = `${big} px-4 py-2.5 text-sm bg-danger text-white hover:brightness-110`;
+export const smallPrimaryButtonClass = `${small} px-3 py-1.5 text-sm bg-primary text-on-primary hover:bg-primary-hover`;
+export const smallSecondaryButtonClass = `${small} px-3 py-1.5 text-sm bg-surface border border-line-strong text-ink hover:bg-surface-2`;
 export const iconButtonClass =
   'inline-flex items-center justify-center p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-2 transition-colors disabled:opacity-50 pointer-coarse:min-w-10 pointer-coarse:min-h-10';
 /** Mətn kimi görünən kiçik açılan düymələr (Şərhlər, Tarixçə...): toxunma sahəsi 44px-ə qədər böyüyür, düzülüş dəyişmir */
