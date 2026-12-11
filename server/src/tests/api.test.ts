@@ -1462,6 +1462,13 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
     const r = await shared(s.shTask._id, s.shc.token);
     assert.equal(r.body.length, 1);
     assert.equal(r.body[0].featured, true);
+
+    // Müəllif bir dəfə bildiriş alır, təkrar seçim yeni bildiriş yaratmır
+    assert.equal((await api('POST', `/tasks/${s.shTask._id}/feature`, { menteeId: s.sha.user.id, featured: true }, s.sh.token)).status, 200);
+    const n = await api('GET', '/notifications', undefined, s.sha.token);
+    const featuredNotes = n.body.items.filter((x: { type: string }) => x.type === 'submission_featured');
+    assert.equal(featuredNotes.length, 1);
+    assert.match(featuredNotes[0].text, /"Esse".*nümunə/);
   });
 
   test('öz işi, paylaşılmamış və təsdiqlənməmiş işlər siyahıya düşmür', async () => {

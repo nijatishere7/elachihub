@@ -11,6 +11,7 @@ import {
   MessageSquare,
   RotateCcw,
   Send,
+  Star,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -44,6 +45,7 @@ const ICON: Record<NotificationType, { Icon: LucideIcon; tone: string }> = {
   removed_from_group: { Icon: UserMinus, tone: GREY },
   comment: { Icon: MessageSquare, tone: GREEN },
   password_reset: { Icon: KeyRound, tone: AMBER },
+  submission_featured: { Icon: Star, tone: GREEN },
 };
 
 /** Bildirişin aparacağı səhifə */
