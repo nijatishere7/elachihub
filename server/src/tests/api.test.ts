@@ -1305,6 +1305,19 @@ describe('Əməliyyat sabitliyi: sağlamlıq, xəta hesabatı, CORS, paralel qə
     }
   });
 
+  test('mentor düzəliş istədikdən sonra gələn geri götürmə 409 alır (yarışın gec gələn tərəfi)', async () => {
+    const t = await api('POST', '/tasks', { title: 'Gec geri götürmə', type: 'private', assignedToId: s.opa.user.id, deadline: inHours(30) }, s.mop.token);
+    assert.equal((await api('POST', `/tasks/${t.body._id}/submit`, { submissionNote: 'iş' }, s.opa.token)).status, 200);
+    assert.equal((await api('POST', `/tasks/${t.body._id}/review`, { decision: 'request_changes', feedback: 'düzəlt' }, s.mop.token)).status, 200);
+    const late = await api('PATCH', `/tasks/${t.body._id}/status`, { status: 'in_progress' }, s.opa.token);
+    assert.equal(late.status, 409);
+    const mine = await api('GET', '/tasks', undefined, s.opa.token);
+    const row = mine.body.find((x: { _id: string }) => x._id === t.body._id);
+    assert.equal(row.myProgress.status, 'changes_requested');
+    // Menti düzəldib yenidən təhvil verə bilir
+    assert.equal((await api('POST', `/tasks/${t.body._id}/submit`, { submissionNote: 'düzəldildi' }, s.opa.token)).status, 200);
+  });
+
   test('şərh sayı 100-ü keçəndə ən köhnəsi düşür', async () => {
     const t = await api('POST', '/tasks', { title: 'Çox şərh', type: 'private', assignedToId: s.opb.user.id, deadline: inHours(30) }, s.mop.token);
     const old = Array.from({ length: 100 }, (_, i) => ({ by: s.opb.user.id, text: `şərh ${i}`, at: new Date(Date.now() - (100 - i) * 1000) }));
