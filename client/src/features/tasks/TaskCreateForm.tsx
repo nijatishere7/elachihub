@@ -104,7 +104,8 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
 
   return (
     <section className={`p-5 sm:p-6 ${panelClass}`} aria-labelledby="create-title">
-      <h2 id="create-title" className="text-lg font-semibold mb-4">
+      {/* Telefonda başlıq elə üstündəki açma düyməsində yazılıb: təkrarlanmasın (ekran oxuyucu üçün qalır) */}
+      <h2 id="create-title" className="max-lg:sr-only text-lg font-semibold mb-4">
         {isMentor ? 'Yeni tapşırıq' : 'Şəxsi tapşırıq əlavə edin'}
       </h2>
       {draft && <p className={`${hintClass} -mt-2 mb-4`}>Surət çıxarıldı. Son tarixi yoxlayın.</p>}
@@ -113,7 +114,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         <div>
           <label htmlFor="task-title" className={labelClass}>Başlıq</label>
           <input id="task-title" type="text" required maxLength={200} value={title}
-            onChange={(e) => setTitle(e.target.value)} placeholder="Məs: Həftəlik hədəf analizini tamamlayın"
+            onChange={(e) => setTitle(e.target.value)} placeholder="Məs: Həftəlik hədəf analizi"
             className={inputClass} />
         </div>
 

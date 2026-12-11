@@ -92,8 +92,9 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
           <h2 id="group-code-title" className="text-lg font-semibold">Qrup kodu</h2>
           <p className={`${hintClass} mt-1`}>Kodu mentilərinizlə paylaşın. Qoşulanlar sizin təsdiqinizdən sonra qrupa daxil olur.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <code className="px-3.5 py-2 rounded-lg bg-primary-soft border border-primary-ink/20 font-mono text-base font-semibold tracking-wider text-primary-ink select-all">
+        {/* Telefonda: kod + kopyala bir sətirdə, "Yeni kod" altda tam endə */}
+        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+          <code className="flex-1 sm:flex-none text-center px-3.5 py-2 rounded-lg bg-primary-soft border border-primary-ink/20 font-mono text-base font-semibold tracking-wider text-primary-ink select-all">
             {user.inviteCode ?? '—'}
           </code>
           <button type="button" onClick={copyCode} title="Kodu kopyala" aria-label="Kodu kopyala" className={iconButtonClass}>
@@ -101,7 +102,7 @@ export function MentorPanel({ onMembersChanged }: { onMembersChanged: () => void
           </button>
           {/* Köhnə kodu etibarsız edir: kopyalamadan aralı və yazı ilə */}
           <button type="button" onClick={rotateCode} disabled={rotating}
-            className={`sm:ml-2 ${smallSecondaryButtonClass}`}>
+            className={`w-full sm:w-auto sm:ml-2 ${smallSecondaryButtonClass}`}>
             <RefreshCw className={`w-3.5 h-3.5 ${rotating ? 'animate-spin' : ''}`} aria-hidden /> Yeni kod
           </button>
           <span className="sr-only" aria-live="polite">{copied ? 'Kod kopyalandı' : ''}</span>

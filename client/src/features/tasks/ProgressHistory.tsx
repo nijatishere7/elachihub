@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, History } from 'lucide-react';
 import { formatDeadline } from '../../utils/datetime';
+import { tapAreaClass } from '../../components/ui';
 import type { HistoryEntry } from '../../types';
 import { HISTORY_LABEL } from './taskMeta';
 import { LinkifiedText } from './LinkifiedText';
@@ -23,7 +24,7 @@ export function ProgressHistory({ history }: { history: HistoryEntry[] }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors"
+        className={`inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors ${tapAreaClass}`}
       >
         <History className="w-4 h-4" aria-hidden />
         Tarixçə <span className="nums">({history.length})</span>

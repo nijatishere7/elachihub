@@ -66,6 +66,11 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
     triggerRef.current?.focus();
   };
 
+  // Açılanda panel tam görünsün (html-in scroll-padding-top-u başlığı nəzərə alır)
+  useEffect(() => {
+    if (open) document.getElementById(panelId)?.scrollIntoView({ block: 'nearest' });
+  }, [open, panelId]);
+
   // Kənara klik və ya Escape paneli bağlayır
   useEffect(() => {
     if (!open) return;
@@ -97,7 +102,10 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
       setCursor(date || today);
       setStep('date');
       const r = triggerRef.current!.getBoundingClientRect();
-      setUp(window.innerHeight - r.bottom < 400 && r.top > window.innerHeight - r.bottom);
+      // Yuxarıdakı yer yapışqan başlığın altından sayılır, yoxsa panel başlığın arxasına düşür
+      const headerBottom = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+      const below = window.innerHeight - r.bottom;
+      setUp(below < 400 && r.top - headerBottom > below);
     }
     setOpen((o) => !o);
   };

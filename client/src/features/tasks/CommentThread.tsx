@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, MessageSquare, Send } from 'lucide-react';
 import api from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
-import { inputClass, smallPrimaryButtonClass } from '../../components/ui';
+import { inputClass, smallPrimaryButtonClass, tapAreaClass } from '../../components/ui';
 import type { Comment } from '../../types';
 import { LinkifiedText } from './LinkifiedText';
 import { countUnread, type RunAction } from './taskMeta';
@@ -60,7 +60,7 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
     // Açıq olanda öz sətrini tutur ki, yazı sahəsi kartın enində olsun
     <div className={open ? 'w-full' : undefined}>
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id}
-        className={`relative inline-flex items-center gap-1.5 rounded text-sm transition-colors ${
+        className={`relative inline-flex items-center gap-1.5 rounded text-sm transition-colors ${tapAreaClass} ${
           unread > 0 && !open ? 'pr-5 text-ink font-medium' : 'text-muted hover:text-ink'
         }`}>
         <MessageSquare className="w-4 h-4" aria-hidden />
@@ -96,7 +96,7 @@ export function CommentThread({ taskId, menteeId, menteeName, viewer, comments, 
             <label htmlFor={`${id}-input`} className="sr-only">Şərh yazın</label>
             <textarea id={`${id}-input`} rows={1} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
               placeholder={viewer === 'mentee' ? 'Şərhinizi yazın' : `Şərhinizi qeyd edin`} className={inputClass} />
-            <button type="submit" disabled={sending || !text.trim()} className={`shrink-0 ${smallPrimaryButtonClass}`} aria-label="Şərhi göndər">
+            <button type="submit" disabled={sending || !text.trim()} className={`shrink-0 self-stretch ${smallPrimaryButtonClass}`} aria-label="Şərhi göndər">
               <Send className="w-3.5 h-3.5" aria-hidden />
             </button>
           </form>

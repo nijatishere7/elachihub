@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, Lightbulb, RotateCw } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
+import { tapAreaClass } from '../../components/ui';
 import type { SharedSubmission } from '../../types';
 import { AttachmentList } from '../attachments/AttachmentList';
 import { LinkifiedText } from './LinkifiedText';
@@ -37,7 +38,7 @@ export function SharedExamples({ taskId }: Props) {
   return (
     <div className={open ? 'w-full' : undefined}>
       <button type="button" onClick={toggle} aria-expanded={open}
-        className="inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors">
+        className={`inline-flex items-center gap-1.5 rounded text-sm text-muted hover:text-ink transition-colors ${tapAreaClass}`}>
         <Lightbulb className="w-4 h-4" aria-hidden />
         Qrup nümunələri{items && items.length > 0 && <span className="nums">({items.length})</span>}
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />

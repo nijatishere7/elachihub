@@ -100,7 +100,7 @@ export function ResetPasswordPage() {
           <label htmlFor="reset-code" className={labelClass}>Sıfırlama kodu</label>
           <input id="reset-code" type="text" required maxLength={40} autoComplete="one-time-code" spellCheck={false}
             value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="RST-XXXX-XXXX"
-            className={`${inputClass} font-mono tracking-wide`} />
+            autoCapitalize="characters" className={`${inputClass} font-mono tracking-wide`} />
           <p className={`${hintClass} mt-1.5`}>Kod 1 saat ərzində və yalnız bir dəfə işləyir.</p>
         </div>
         <div>
@@ -194,7 +194,7 @@ export function RegisterPage() {
           <input id="code" type="text" required maxLength={40} autoComplete="off" spellCheck={false} value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())} aria-describedby="code-hint"
             placeholder={role === 'mentee' ? 'ELC-7KQ2-X9PA' : 'MNT-4HZ8-QW2N'}
-            className={`${inputClass} font-mono tracking-wide`} />
+            autoCapitalize="characters" className={`${inputClass} font-mono tracking-wide`} />
           <p id="code-hint" className={`${hintClass} mt-1.5`}>
             {role === 'mentee'
               ? 'Kodu mentorunuzdan alın. Qeydiyyatdan sonra mentorunuz qoşulmanızı təsdiqləyəcək.'

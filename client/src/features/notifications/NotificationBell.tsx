@@ -136,7 +136,7 @@ export function NotificationBell() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={data.unreadCount > 0 ? `Bildirişlər, ${data.unreadCount} oxunmamış` : 'Bildirişlər'}
-        className="relative p-2 rounded-lg text-muted hover:text-ink hover:bg-surface-2 transition-colors"
+        className="relative p-2 pointer-coarse:p-3 rounded-lg text-muted hover:text-ink hover:bg-surface-2 transition-colors"
       >
         <Bell className="w-5 h-5" />
         {data.unreadCount > 0 && (
@@ -150,7 +150,8 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Bildirişlər"
-          className="absolute top-full inset-x-4 mt-2 sm:inset-x-auto sm:right-0 sm:w-96 bg-surface border border-line rounded-xl shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)] overflow-hidden z-30"
+          // Telefonda panelin ətrafı tündləşir ki, arxadakı səhifə ilə qarışmasın (kənara toxunuş paneli bağlayır)
+          className="absolute top-full inset-x-4 mt-2 sm:inset-x-auto sm:right-0 sm:w-96 bg-surface border border-line rounded-xl shadow-[0_16px_40px_-12px_rgb(0_0_0/0.3)] max-sm:shadow-[0_0_0_100vmax_rgb(0_0_0/0.45)] overflow-hidden z-30"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-line">
             <h2 className="text-sm font-semibold">Bildirişlər</h2>
