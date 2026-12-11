@@ -1,22 +1,20 @@
 import { useState } from 'react';
-import { ChevronDown, Lightbulb, RotateCw, Star } from 'lucide-react';
+import { ChevronDown, Lightbulb, RotateCw } from 'lucide-react';
 import api, { getErrorMessage } from '../../services/api';
 import { formatDeadline } from '../../utils/datetime';
-import type { SharedSubmission, TaskStatus } from '../../types';
+import type { SharedSubmission } from '../../types';
 import { AttachmentList } from '../attachments/AttachmentList';
 import { LinkifiedText } from './LinkifiedText';
 
 interface Props {
   taskId: string;
-  /** Mentinin öz icra statusu: təhvil verməyibsə, yalnız mentorun seçdiyi nümunələri görür */
-  ownStatus: TaskStatus;
 }
 
 /**
  * Qrup yoldaşlarının paylaşdığı və mentorun təsdiqlədiyi işlər. Açılanda yüklənir:
  * fayl linkləri qısa ömürlüdür, ona görə hər açılışda təzələnir.
  */
-export function SharedExamples({ taskId, ownStatus }: Props) {
+export function SharedExamples({ taskId }: Props) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<SharedSubmission[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -35,8 +33,6 @@ export function SharedExamples({ taskId, ownStatus }: Props) {
     if (!open) load();
     setOpen((v) => !v);
   };
-
-  const submitted = ownStatus === 'submitted' || ownStatus === 'changes_requested' || ownStatus === 'done';
 
   return (
     <div className={open ? 'w-full' : undefined}>
@@ -60,9 +56,7 @@ export function SharedExamples({ taskId, ownStatus }: Props) {
             <p className="text-sm text-muted">Yüklənir...</p>
           ) : items.length === 0 ? (
             <p className="text-sm text-muted max-w-[65ch]">
-              {submitted
-                ? 'Hələ qrupla paylaşılmış və təsdiqlənmiş iş yoxdur.'
-                : 'Mentor nümunə seçəndə burada görünəcək. Öz işinizi təhvil verəndən sonra paylaşılmış bütün işləri görə bilərsiniz.'}
+              Hələ qrupla paylaşılmış iş yoxdur. Qrup yoldaşlarınız işini paylaşanda, mentor təsdiqlədikdən sonra burada görünəcək.
             </p>
           ) : (
             <ul className="space-y-3">
@@ -70,11 +64,6 @@ export function SharedExamples({ taskId, ownStatus }: Props) {
                 <li key={x.author.id} className="rounded-lg border border-line bg-surface-2 px-3.5 py-3 space-y-1.5 text-sm">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium">{x.author.fullName}</span>
-                    {x.featured && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent-ink">
-                        <Star className="w-3 h-3" aria-hidden /> Nümunə iş
-                      </span>
-                    )}
                     {x.submittedAt && (
                       <span className="text-muted">
                         · <time dateTime={x.submittedAt}>{formatDeadline(x.submittedAt)}</time>

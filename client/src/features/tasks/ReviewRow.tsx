@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Plus, RotateCcw, Star, Users, X } from 'lucide-react';
+import { Check, Plus, RotateCcw, Users, X } from 'lucide-react';
 import api from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline } from '../../utils/datetime';
@@ -70,21 +70,6 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
         )
       )}
 
-      {a.status === 'done' && a.shareWithGroup && task.allowSharing !== false && (
-        <button type="button" aria-pressed={!!a.featured}
-          onClick={() =>
-            run(
-              () => api.post(`/tasks/${task._id}/feature`, { menteeId: a.mentee._id, featured: !a.featured }),
-              a.featured ? 'Nümunə seçimi götürüldü' : `${a.mentee.fullName}: iş qrupa nümunə kimi seçildi`,
-              'Nümunə seçimi saxlanmadı'
-            ).catch(() => {})
-          }
-          className={a.featured ? featuredButtonClass : smallSecondaryButtonClass}>
-          <Star className={`w-3.5 h-3.5 ${a.featured ? 'fill-current' : ''}`} aria-hidden />
-          {a.featured ? 'Nümunə iş' : 'Nümunə kimi seç'}
-        </button>
-      )}
-
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <ProgressHistory history={a.history} />
         <CommentThread taskId={task._id} menteeId={a.mentee._id} menteeName={a.mentee.fullName} viewer="mentor"
@@ -93,10 +78,6 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
     </div>
   );
 }
-
-// Seçilmiş vəziyyət: "Nümunə iş" nişanı ilə eyni kəhrəba tonda
-const featuredButtonClass =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors px-3 py-1.5 text-sm bg-accent-soft border border-accent/40 text-accent-ink';
 
 type Decision = 'approve' | 'request_changes';
 

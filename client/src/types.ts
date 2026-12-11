@@ -48,8 +48,6 @@ export interface Progress {
   attachments?: Attachment[];
   /** Menti işini qrup yoldaşlarına nümunə kimi açıb */
   shareWithGroup?: boolean;
-  /** Mentor bu işi "Nümunə iş" seçib */
-  featured?: boolean;
 }
 
 export type FileKind = 'image' | 'video' | 'raw';
@@ -124,7 +122,6 @@ export interface SharedSubmission {
   author: { id: string; fullName: string };
   submissionNote: string;
   submittedAt: string | null;
-  featured: boolean;
   attachments: Attachment[];
 }
 
@@ -166,8 +163,7 @@ export type NotificationType =
   | 'join_rejected'
   | 'removed_from_group'
   | 'comment'
-  | 'password_reset'
-  | 'submission_featured';
+  | 'password_reset';
 
 export interface AppNotification {
   id: string;

@@ -38,8 +38,6 @@ export interface ITaskProgress {
   // Menti işini qrup yoldaşlarına nümunə kimi açıb (yalnız qrup tapşırığında, susmaya görə bağlı)
   shareWithGroup: boolean;
   sharedAt: Date | null;
-  // Mentor bu paylaşılmış işi "Nümunə iş" seçib; paylaşma bağlananda silinir
-  featuredAt: Date | null;
 }
 
 export type TaskProgressDoc = HydratedDocument<ITaskProgress>;
@@ -83,7 +81,6 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
     attachments: { type: [AttachmentSchema], default: [] },
     shareWithGroup: { type: Boolean, default: false },
     sharedAt: { type: Date, default: null },
-    featuredAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

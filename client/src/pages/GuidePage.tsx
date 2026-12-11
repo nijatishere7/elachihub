@@ -41,7 +41,7 @@ export function GuidePage() {
         <ul className={docListClass}>
           <li>Profil səhifəsində "Telefon bildirişləri" bölməsindən aktiv edin. Brauzer icazə istəyəndə "İcazə ver" seçin.</li>
           <li><b>iPhone-da</b> bildiriş yalnız əsas ekrana əlavə edilmiş tətbiqdə işləyir, Safari tabında yox.</li>
-          <li>Yeni tapşırıq, təhvil, yoxlama nəticəsi, şərh və işiniz nümunə seçiləndə xəbər gəlir. Son tarixə 24 saatdan az qalanda və iş hələ təhvil verilməyibsə, bir dəfə xatırlatma gəlir.</li>
+          <li>Yeni tapşırıq, təhvil, yoxlama nəticəsi və şərh barədə xəbər gəlir. Son tarixə 24 saatdan az qalanda və iş hələ təhvil verilməyibsə, bir dəfə xatırlatma gəlir.</li>
           <li>Hesabdan çıxanda bu cihaza bildirişlər dayanır. İstənilən vaxt Profil səhifəsindən söndürə bilərsiniz.</li>
           <li>Bildiriş gəlmirsə: telefonun ayarlarında ƏlaçıHub (və ya brauzer) üçün bildirişlərin açıq olduğunu yoxlayın.</li>
         </ul>
@@ -83,8 +83,8 @@ export function GuidePage() {
         <p>Qrup tapşırığında yaxşı işlər qrup yoldaşlarına nümunə ola bilər. Paylaşma yalnız mentinin öz seçimi ilədir.</p>
         <ul className={docListClass}>
           <li><b>Menti, paylaşmaq:</b> təhvil formasında "Qrup yoldaşlarım bu işi nümunə kimi görə bilsin" seçin. Bunu təhvildən sonra da kartdakı eyni seçimlə aça və ya dayandıra bilərsiniz. İş yalnız mentor təsdiqləyəndən sonra görünür: qeydiniz və fayllarınız, mentor rəyi və şərhlər isə yox.</li>
-          <li><b>Menti, baxmaq:</b> kartın altındakı "Qrup nümunələri" düyməsinə basın. Öz işinizi təhvil verməmişsinizsə, yalnız mentorun seçdiyi nümunələri görürsünüz; təhvil verəndən sonra paylaşılmış bütün işlər görünür.</li>
-          <li><b>Mentor:</b> menti işini paylaşıbsa, sətirdə "Paylaşılıb" nişanı görünür. Təsdiqlədiyiniz paylaşılmış işdə "Nümunə kimi seç" düyməsi işi siyahının əvvəlinə qaldırır və mentiyə bildiriş göndərir. Yenidən basanda seçim götürülür.</li>
+          <li><b>Menti, baxmaq:</b> kartın altındakı "Qrup nümunələri" düyməsinə basın. Qrup yoldaşlarınızın paylaşdığı və mentorun təsdiqlədiyi bütün işlər burada görünür, öz işinizi hələ təhvil verməmişsinizsə də.</li>
+          <li><b>Mentor:</b> menti işini paylaşıbsa, sətirdə "Paylaşılıb" nişanı görünür. İşi təsdiqləyəndə o, qrup yoldaşlarına açılır.</li>
           <li><b>Söndürmək:</b> tapşırıq yaradanda və ya redaktə edəndə "Mentilər təhvillərini qrupla paylaşa bilsin" seçimini götürsəniz, o tapşırıqda paylaşma bağlanır və paylaşılmış işlər hamıdan gizlənir.</li>
         </ul>
       </DocSection>
