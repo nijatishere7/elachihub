@@ -132,15 +132,15 @@ export const resolveAttachments = async (
 };
 
 /** Client üçün: hər fayla müddətli göstərmə və endirmə linki (yalnız icazəli istifadəçiyə göndərilən cavablarda çağırılır) */
-export const serializeAttachments = (list: IAttachment[] | undefined | null) =>
+export const serializeAttachments = (list: IAttachment[] | undefined | null, ttlS?: number) =>
   (list ?? []).map((a) => ({
     publicId: a.publicId,
     kind: a.kind,
     name: a.name,
     size: a.size,
     format: a.format,
-    url: storage.enabled ? storage.url(a.publicId, a.kind, a.format) : '',
-    downloadUrl: storage.enabled ? storage.url(a.publicId, a.kind, a.format, true) : '',
+    url: storage.enabled ? storage.url(a.publicId, a.kind, a.format, false, ttlS) : '',
+    downloadUrl: storage.enabled ? storage.url(a.publicId, a.kind, a.format, true, ttlS) : '',
   }));
 
 /** Fayl hələ hansısa tapşırıq və ya təhvildədir? */

@@ -35,6 +35,11 @@ export interface ITaskProgress {
   menteeSeenAt: Date | null;
   // Mentinin təhvilə əlavə etdiyi fayllar
   attachments: IAttachment[];
+  // Menti işini qrup yoldaşlarına nümunə kimi açıb (yalnız qrup tapşırığında, susmaya görə bağlı)
+  shareWithGroup: boolean;
+  sharedAt: Date | null;
+  // Mentor bu paylaşılmış işi "Nümunə iş" seçib; paylaşma bağlananda silinir
+  featuredAt: Date | null;
 }
 
 export type TaskProgressDoc = HydratedDocument<ITaskProgress>;
@@ -76,11 +81,15 @@ const TaskProgressSchema = new Schema<ITaskProgress>(
     mentorSeenAt: { type: Date, default: null },
     menteeSeenAt: { type: Date, default: null },
     attachments: { type: [AttachmentSchema], default: [] },
+    shareWithGroup: { type: Boolean, default: false },
+    sharedAt: { type: Date, default: null },
+    featuredAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
 TaskProgressSchema.index({ taskId: 1, menteeId: 1 }, { unique: true });
 TaskProgressSchema.index({ menteeId: 1 });
+TaskProgressSchema.index({ taskId: 1, shareWithGroup: 1 });
 
 export default mongoose.model<ITaskProgress>('TaskProgress', TaskProgressSchema);

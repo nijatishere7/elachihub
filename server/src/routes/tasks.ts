@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Types } from 'mongoose';
 import Task, { TASK_TYPES, groupIncludes, groupMemberFilter, type TaskDoc } from '../models/Task';
-import TaskProgress, { COMMENT_LIMIT, HISTORY_LIMIT, type HistoryAction } from '../models/TaskProgress';
+import TaskProgress, { COMMENT_LIMIT, HISTORY_LIMIT, type HistoryAction, type ITaskProgress } from '../models/TaskProgress';
 import Notification from '../models/Notification';
 import User, { approvedMentorId, findApprovedMentees, type UserDoc } from '../models/User';
 import { protect, requirePasswordChanged, currentUser, type AuthRequest } from '../middleware/auth';
@@ -50,6 +50,8 @@ const createSchema = z.object({
   repeatWeeks: z.number().int().min(2, { message: 'Seriya ən azı 2 həftə olmalıdır' }).max(12, { message: 'Seriya ən çox 12 həftə ola bilər' }).optional(),
   // Əvvəlcədən Cloudinary-yə yüklənmiş fayllar (bax: /api/uploads/sign)
   attachments: attachmentListSchema.optional(),
+  // Qrup tapşırığı: mentilər təhvillərini qrupla paylaşa bilərmi (susmaya görə bəli)
+  allowSharing: z.boolean().optional(),
 });
 
 const updateSchema = z.object({
@@ -59,6 +61,7 @@ const updateSchema = z.object({
   assignedToId: objectId.optional(),
   // Verilərsə, tam siyahıdır: olmayanlar tapşırıqdan çıxarılır
   attachments: attachmentListSchema.optional(),
+  allowSharing: z.boolean().optional(),
 });
 
 const statusSchema = z.object({
@@ -71,6 +74,15 @@ const submitSchema = z.object({
   submissionNote: noteSchema.optional().default(''),
   // Verilərsə, təhvilin tam fayl siyahısıdır; verilməzsə əvvəlki fayllar qalır
   attachments: attachmentListSchema.optional(),
+  // Verilməzsə, əvvəlki seçim qalır
+  shareWithGroup: z.boolean().optional(),
+});
+
+const shareSchema = z.object({ share: z.boolean({ message: 'Paylaşma seçimi yanlışdır' }) });
+
+const featureSchema = z.object({
+  menteeId: objectId,
+  featured: z.boolean({ message: 'Seçim yanlışdır' }),
 });
 
 const commentSchema = z.object({
@@ -123,6 +135,15 @@ const ensureVisible = (user: UserDoc, task: TaskDoc): void => {
   if (!visible) throw new HttpError(404, NOT_FOUND);
 };
 
+const SHARING_OFF = 'Bu tapşırıqda təhvilləri qrupla paylaşmaq mümkün deyil';
+const GROUP_ONLY = 'Paylaşma yalnız qrup tapşırığında mümkündür';
+/** Paylaşılan təhvilin fayl linkləri qısa ömürlüdür: paylaşma bağlananda tez etibarsız olsun */
+const SHARED_URL_TTL_S = 15 * 60;
+
+/** Paylaşma seçimini yazmaq üçün sahələr: bağlananda mentorun "nümunə" seçimi də gedir */
+const shareFields = (share: boolean) =>
+  share ? { shareWithGroup: true, sharedAt: new Date() } : { shareWithGroup: false, sharedAt: null, featuredAt: null };
+
 const historyEntry = (action: HistoryAction, note: string, by: unknown) => ({
   $push: { history: { $each: [{ action, note, by, at: new Date() }], $slice: -HISTORY_LIMIT } },
 });
@@ -153,6 +174,8 @@ router.post('/', async (req: AuthRequest, res) => {
   }
 
   // Kimə aiddir: şəxsi (heç kim), qrup (bütün qrup və ya seçilmişlər), fərdi (bir menti)
+  if (data.allowSharing !== undefined && data.type !== 'group') throw new HttpError(400, GROUP_ONLY);
+
   let fields: Record<string, unknown> = { type: 'personal' };
   let recipients: unknown[] = [];
   let notice = (title: string) => title;
@@ -170,7 +193,7 @@ router.post('/', async (req: AuthRequest, res) => {
       }
       // Bütün qrup seçilibsə, siyahı saxlanmır: sonradan qoşulanlar da tapşırığı alsın
       const subset = memberIds.length > 0 && memberIds.length < mentees.length ? memberIds : [];
-      fields = { type: 'group', mentorId: user._id, memberIds: subset };
+      fields = { type: 'group', mentorId: user._id, memberIds: subset, allowSharing: data.allowSharing ?? true };
       recipients = subset.length > 0 ? subset : mentees.map((m) => m._id);
       notice = (title) => `Yeni qrup tapşırığı: ${title}`;
       pushTitle = 'Yeni qrup tapşırığı';
@@ -373,6 +396,11 @@ router.patch('/:id', async (req: AuthRequest, res) => {
     task.assignedToId = new Types.ObjectId(data.assignedToId);
   }
 
+  if (data.allowSharing !== undefined) {
+    if (task.type !== 'group') throw new HttpError(400, GROUP_ONLY);
+    task.allowSharing = data.allowSharing;
+  }
+
   const removedFiles: IAttachment[] = [];
   if (data.attachments !== undefined) {
     const next = await resolveAttachments(user._id, data.attachments, task.attachments);
@@ -419,13 +447,15 @@ router.patch('/:id', async (req: AuthRequest, res) => {
 // 6. Menti işi təhvil verir
 router.post('/:id/submit', async (req: AuthRequest, res) => {
   const user = currentUser(req);
-  const { submissionNote, attachments: refs } = parse(submitSchema, req.body);
+  const { submissionNote, attachments: refs, shareWithGroup } = parse(submitSchema, req.body);
   const task = await loadTask(req.params.id);
   ensureVisible(user, task);
 
   if (!isAssignedMentee(user, task)) {
     throw new HttpError(403, 'Bu tapşırığı təhvil verə bilməzsiniz');
   }
+  if (shareWithGroup && task.type !== 'group') throw new HttpError(400, GROUP_ONLY);
+  if (shareWithGroup && !task.allowSharing) throw new HttpError(400, SHARING_OFF);
 
   const progress = await progressFor(task._id, user._id);
   if (progress.status === 'done') {
@@ -439,7 +469,7 @@ router.post('/:id/submit', async (req: AuthRequest, res) => {
   const updated = await TaskProgress.findOneAndUpdate(
     { _id: progress._id, status: progress.status },
     {
-      $set: { status: 'submitted', submissionNote, submittedAt: now, attachments },
+      $set: { status: 'submitted', submissionNote, submittedAt: now, attachments, ...(shareWithGroup === undefined ? {} : shareFields(shareWithGroup)) },
       ...historyEntry('submitted', submissionNote, user._id),
     },
     { returnDocument: 'after' }
@@ -572,6 +602,92 @@ router.post('/:id/comments/seen', async (req: AuthRequest, res) => {
   await progressFor(task._id, menteeId);
   const updated = await TaskProgress.findOneAndUpdate({ taskId: task._id, menteeId }, { $set: { [seenField]: new Date() } }, { returnDocument: 'after' });
   res.json(serializeProgress(updated, task.deadline));
+});
+
+// 7d. Menti təhvilini qrupla paylaşır və ya paylaşmanı dayandırır (təhvildən sonra istənilən vaxt)
+router.patch('/:id/share', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { share } = parse(shareSchema, req.body);
+  const task = await loadTask(req.params.id);
+  ensureVisible(user, task);
+
+  if (!isAssignedMentee(user, task)) throw new HttpError(403, 'Yalnız öz təhvilinizi paylaşa bilərsiniz');
+  if (task.type !== 'group') throw new HttpError(400, GROUP_ONLY);
+  // Dayandırmaq həmişə olar; açmaq yalnız mentor icazə veribsə və iş təhvil verilibsə
+  if (share && !task.allowSharing) throw new HttpError(400, SHARING_OFF);
+
+  const filter = share
+    ? { taskId: task._id, menteeId: user._id, status: { $in: ['submitted' as const, 'changes_requested' as const, 'done' as const] } }
+    : { taskId: task._id, menteeId: user._id };
+  const updated = await TaskProgress.findOneAndUpdate(filter, { $set: shareFields(share) }, { returnDocument: 'after' });
+  if (!updated) throw new HttpError(409, 'Əvvəlcə işi təhvil verin, sonra paylaşa bilərsiniz');
+  res.json({ taskId: task._id, progress: serializeProgress(updated, task.deadline) });
+});
+
+// 7e. Mentor paylaşılmış və təsdiqlənmiş işi "Nümunə iş" seçir (və ya seçimi götürür)
+router.post('/:id/feature', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const { menteeId, featured } = parse(featureSchema, req.body);
+  const task = await loadTask(req.params.id);
+
+  if (!isTaskMentor(user, task)) throw new HttpError(404, NOT_FOUND);
+  if (task.type !== 'group') throw new HttpError(400, GROUP_ONLY);
+  if (featured && !task.allowSharing) throw new HttpError(400, SHARING_OFF);
+
+  // Paylaşma və status filtrdədir: menti eyni anda paylaşmanı bağlayıbsa, seçim yazılmır
+  const filter = featured ? { taskId: task._id, menteeId, shareWithGroup: true, status: 'done' as const } : { taskId: task._id, menteeId };
+  const updated = await TaskProgress.findOneAndUpdate(filter, { $set: { featuredAt: featured ? new Date() : null } }, { returnDocument: 'after' });
+  if (!updated) throw new HttpError(409, 'Yalnız menti tərəfindən paylaşılmış və təsdiqlənmiş iş nümunə seçilə bilər');
+  res.json({ taskId: task._id, menteeId, progress: serializeProgress(updated, task.deadline) });
+});
+
+/**
+ * Qrup yoldaşlarının paylaşdığı işlər. Yalnız bu siyahı sahələri göndərilir:
+ * mentor rəyi, şərhlər, tarixçə, e-poçt və gecikmə qeydi heç vaxt başqa mentiyə getmir.
+ */
+const serializeSharedSubmission = (p: ITaskProgress, author: { _id: unknown; fullName: string }) => ({
+  author: { id: String(author._id), fullName: author.fullName },
+  submissionNote: p.submissionNote,
+  submittedAt: p.submittedAt,
+  featured: !!p.featuredAt,
+  attachments: serializeAttachments(p.attachments, SHARED_URL_TTL_S),
+});
+
+// 7f. Qrup nümunələri: paylaşılmış və mentor tərəfindən təsdiqlənmiş təhvillər
+router.get('/:id/shared', async (req: AuthRequest, res) => {
+  const user = currentUser(req);
+  const task = await loadTask(req.params.id);
+  ensureVisible(user, task);
+
+  const isMentor = isTaskMentor(user, task);
+  if (!isMentor && !isAssignedMentee(user, task)) throw new HttpError(404, NOT_FOUND);
+  if (task.type !== 'group' || !task.allowSharing) {
+    res.json([]);
+    return;
+  }
+
+  const filter: Record<string, unknown> = { taskId: task._id, shareWithGroup: true, status: 'done', menteeId: { $ne: user._id } };
+  if (!isMentor) {
+    // Öz işini hələ təhvil verməyən yalnız mentorun seçdiyi nümunələri görür: hazır işi köçürmək olmasın
+    const own = await TaskProgress.findOne({ taskId: task._id, menteeId: user._id }).select('status');
+    if (!own || own.status === 'todo' || own.status === 'in_progress') filter.featuredAt = { $ne: null };
+  }
+  const rows = await TaskProgress.find(filter).sort({ featuredAt: -1, submittedAt: 1 });
+
+  // Müəllif hələ də bu mentorun təsdiqlənmiş, aktiv mentisi və tapşırığın iştirakçısı olmalıdır
+  const authors = await User.find({
+    _id: { $in: rows.map((r) => r.menteeId) },
+    role: 'mentee',
+    mentorId: task.mentorId,
+    mentorLinkStatus: 'approved',
+    deactivatedAt: null,
+  }).select('fullName');
+  const byId = new Map(authors.filter((a) => groupIncludes(task, a._id)).map((a) => [String(a._id), a]));
+
+  res.json(rows.flatMap((r) => {
+    const author = byId.get(String(r.menteeId));
+    return author ? [serializeSharedSubmission(r, author)] : [];
+  }));
 });
 
 // 8. Tapşırığı sil (yalnız yaradan şəxs)

@@ -49,11 +49,11 @@ export const storage = {
   },
 
   /** Müddətli imzalı link: download=true olanda brauzer faylı endirir */
-  url(publicId: string, kind: FileKind, format: string, download = false): string {
+  url(publicId: string, kind: FileKind, format: string, download = false, ttlS = URL_TTL_S): string {
     return cloudinary.utils.private_download_url(publicId, kind === 'raw' ? '' : format, {
       resource_type: kind,
       type: 'authenticated',
-      expires_at: nowS() + URL_TTL_S,
+      expires_at: nowS() + ttlS,
       attachment: download,
     });
   },

@@ -38,6 +38,8 @@ export interface ITask {
   reminderSentAt: Date | null;
   // Mentorun (və ya şəxsi tapşırıqda sahibin) əlavə etdiyi materiallar
   attachments: IAttachment[];
+  // Qrup tapşırığı: mentilər təhvillərini qrupla paylaşa bilərmi
+  allowSharing: boolean;
 }
 
 export type TaskDoc = HydratedDocument<ITask>;
@@ -55,6 +57,7 @@ const TaskSchema = new Schema<ITask>(
     status: { type: String, enum: TASK_STATUSES, default: 'todo' },
     reminderSentAt: { type: Date, default: null },
     attachments: { type: [AttachmentSchema], default: [] },
+    allowSharing: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
