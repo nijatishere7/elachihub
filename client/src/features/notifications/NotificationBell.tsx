@@ -45,6 +45,11 @@ const ICON: Record<NotificationType, { Icon: LucideIcon; tone: string }> = {
   comment: { Icon: MessageSquare, tone: GREEN },
   password_reset: { Icon: KeyRound, tone: AMBER },
 };
+/**
+ * Tanınmayan növ üçün: köhnə brauzer keşindəki versiya serverin yeni növünü bilmir,
+ * və ya bazada artıq silinmiş növlü köhnə bildiriş qalıb (məs. "submission_featured"). Panel çökməsin.
+ */
+const FALLBACK_ICON = { Icon: Bell, tone: GREY };
 
 /** Bildirişin aparacağı səhifə */
 const targetOf = (n: AppNotification): string => {
@@ -171,7 +176,7 @@ export function NotificationBell() {
           ) : (
             <ul className="max-h-[min(28rem,calc(100dvh-11rem))] overflow-y-auto overscroll-contain divide-y divide-line">
               {data.items.map((n) => {
-                const { Icon, tone } = ICON[n.type];
+                const { Icon, tone } = ICON[n.type] ?? FALLBACK_ICON;
                 return (
                   <li key={n.id}>
                     <button
