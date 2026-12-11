@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Assignee, Comment, TaskItem, TaskStatus, User } from '../../types';
-import { bucketOf, countUnread, effectiveStatus, isDueSoon, isTaskOverdue, oldestSubmission } from './taskMeta';
+import { bucketOf, canShare, countUnread, effectiveStatus, isDueSoon, isTaskOverdue, oldestSubmission } from './taskMeta';
 
 const H = 3_600_000;
 // Yerli vaxtla sabit "indi": çərşənbə, 10 dekabr 2026, 12:00
@@ -134,5 +134,15 @@ describe('countUnread', () => {
     expect(countUnread(comments, 'mentee', at(NOW - 2 * H))).toBe(1);
     expect(countUnread(comments, 'mentee', at(NOW - 2 * H), at(NOW - H))).toBe(0);
     expect(countUnread(comments, 'mentee', at(NOW), at(NOW - 4 * H))).toBe(0);
+  });
+});
+
+describe('canShare', () => {
+  test('yalnız menti, yalnız qrup tapşırığında və mentor bağlamayıbsa', () => {
+    expect(canShare(task(), mentee)).toBe(true);
+    expect(canShare(task({ allowSharing: false }), mentee)).toBe(false);
+    expect(canShare(task({ type: 'private' }), mentee)).toBe(false);
+    expect(canShare(task({ type: 'personal' }), mentee)).toBe(false);
+    expect(canShare(task(), mentor)).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ export interface TaskDraft {
   memberIds: string[];
   /** Materiallar surətə də keçir (fayllar paylaşılır, yenidən yüklənmir) */
   attachments: Attachment[];
+  allowSharing: boolean;
 }
 
 interface Props {
@@ -46,6 +47,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
   const [memberIds, setMemberIds] = useState<string[]>(draft?.memberIds ?? []);
   const [deadline, setDeadline] = useState(defaultDeadlineInput);
   const [repeat, setRepeat] = useState(false);
+  const [allowSharing, setAllowSharing] = useState(draft?.allowSharing ?? true);
   const [weeks, setWeeks] = useState(4);
   const [submitting, setSubmitting] = useState(false);
   const files = useAttachmentDraft(draft?.attachments ?? []);
@@ -79,6 +81,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         assignedToId: type === 'private' ? assignedToId : undefined,
         memberIds: effective === 'chosen' ? memberIds : undefined,
         repeatWeeks: repeat ? weeks : undefined,
+        allowSharing: type === 'group' ? allowSharing : undefined,
         attachments,
         deadline: localInputToIso(deadline),
       });
@@ -88,6 +91,7 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
       setAssignedToId('');
       setMemberIds([]);
       setRepeat(false);
+      setAllowSharing(true);
       files.reset();
       success(repeat ? `${weeks} həftəlik seriya yaradıldı` : 'Tapşırıq yaradıldı');
       onCreated();
@@ -166,6 +170,8 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
           </div>
         )}
 
+        {type === 'group' && <AllowSharingField id="task-sharing" checked={allowSharing} onChange={setAllowSharing} />}
+
         <DeadlineField id="task-deadline" label={repeat ? 'İlk son tarix' : 'Son tarix'} value={deadline} onChange={setDeadline}
           minDate={isoToLocalInput(new Date().toISOString()).slice(0, 10)} />
 
@@ -193,5 +199,21 @@ export function TaskCreateForm({ user, draft, mentees, onCreated }: Props) {
         </button>
       </form>
     </section>
+  );
+}
+
+/** Mentor: qrup tapşırığında mentilər işlərini bir-birinə nümunə kimi aça bilsinmi */
+export function AllowSharingField({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div>
+      <label className="flex cursor-pointer items-start gap-2 text-sm font-medium">
+        <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby={`${id}-hint`}
+          className="mt-0.5 h-4 w-4 shrink-0" />
+        Mentilər təhvillərini qrupla paylaşa bilsin
+      </label>
+      <p id={`${id}-hint`} className={`${hintClass} mt-1 pl-6`}>
+        Menti istəsə, sizin təsdiqlədiyiniz işi qrup yoldaşları nümunə kimi görür.
+      </p>
+    </div>
   );
 }

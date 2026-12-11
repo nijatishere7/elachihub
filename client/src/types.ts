@@ -46,6 +46,10 @@ export interface Progress {
   menteeSeenAt?: string | null;
   /** Təhvilə əlavə edilmiş fayllar */
   attachments?: Attachment[];
+  /** Menti işini qrup yoldaşlarına nümunə kimi açıb */
+  shareWithGroup?: boolean;
+  /** Mentor bu işi "Nümunə iş" seçib */
+  featured?: boolean;
 }
 
 export type FileKind = 'image' | 'video' | 'raw';
@@ -104,6 +108,8 @@ export interface TaskItem {
   memberIds?: string[];
   /** Mentor materialları */
   attachments?: Attachment[];
+  /** Qrup tapşırığı: mentilər təhvillərini qrupla paylaşa bilərmi */
+  allowSharing?: boolean;
   deadline: string;
   /** Yalnız şəxsi tapşırıqlar üçün mənalıdır */
   status: TaskStatus;

@@ -134,3 +134,7 @@ export const countUnread = (comments: Comment[], viewer: User['role'], seenAt?: 
   const seenMs = Math.max(seenAt ? Date.parse(seenAt) : 0, seenLocal ? Date.parse(seenLocal) : 0);
   return comments.filter((c) => c.fromMentee !== (viewer === 'mentee') && Date.parse(c.at) > seenMs).length;
 };
+
+/** Menti bu tapşırıqda təhvilini qrupla paylaşa bilərmi (yalnız qrup tapşırığı, mentor bağlamayıbsa) */
+export const canShare = (task: TaskItem, user: User): boolean =>
+  user.role === 'mentee' && task.type === 'group' && task.allowSharing !== false;
