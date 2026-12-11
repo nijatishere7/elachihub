@@ -132,6 +132,7 @@ export function TasksPage() {
       assignedToId: typeof task.assignedToId === 'object' && task.assignedToId ? task.assignedToId._id : '',
       memberIds: task.memberIds ?? [],
       attachments: task.attachments ?? [],
+      allowSharing: task.allowSharing !== false,
     });
     requestAnimationFrame(() => {
       const el = document.getElementById('task-title') as HTMLInputElement | null;

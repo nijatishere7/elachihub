@@ -23,6 +23,7 @@ import {
 import { TypeBadge } from './TypeBadge';
 import { StatusBadge, StatusToggle } from './StatusControl';
 import { DeadlineField } from './DeadlineField';
+import { AllowSharingField } from './TaskCreateForm';
 
 interface Props {
   task: TaskItem;
@@ -233,7 +234,14 @@ interface EditProps {
   /** Boş deyilsə, fərdi tapşırığın mentisi dəyişdirilə bilər */
   mentees: MenteeProgress[];
   onCancel: () => void;
-  onSave: (data: { title: string; shortNote: string; deadline: string; assignedToId?: string; attachments: AttachmentRef[] }) => Promise<void>;
+  onSave: (data: {
+    title: string;
+    shortNote: string;
+    deadline: string;
+    assignedToId?: string;
+    attachments: AttachmentRef[];
+    allowSharing?: boolean;
+  }) => Promise<void>;
 }
 
 function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
@@ -242,6 +250,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
   const [title, setTitle] = useState(task.title);
   const [note, setNote] = useState(task.shortNote ?? '');
   const [deadline, setDeadline] = useState(isoToLocalInput(task.deadline));
+  const [allowSharing, setAllowSharing] = useState(task.allowSharing !== false);
   const [saving, setSaving] = useState(false);
   const files = useAttachmentDraft(task.attachments ?? []);
   const { error } = useFeedback();
@@ -269,6 +278,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
             shortNote: note,
             deadline: localInputToIso(deadline),
             assignedToId: assignedToId !== currentAssignee ? assignedToId : undefined,
+            allowSharing: task.type === 'group' ? allowSharing : undefined,
           });
         } catch {
           setSaving(false);
@@ -285,6 +295,7 @@ function TaskEditForm({ task, mentees, onCancel, onSave }: EditProps) {
       </div>
       <DeadlineField id={`${id}-deadline`} label="Son tarix" value={deadline} onChange={setDeadline} />
       <AttachmentPicker draft={files} id={`${id}-files`} label="Materiallar" />
+      {task.type === 'group' && <AllowSharingField id={`${id}-sharing`} checked={allowSharing} onChange={setAllowSharing} />}
       {mentees.length > 0 && (
         <div>
           <label htmlFor={`${id}-mentee`} className={labelClass}>Menti</label>
