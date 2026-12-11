@@ -37,10 +37,11 @@ export function StatsCards({ tasks, user, now, archivedCount = 0, section, onSec
 
   return (
     <div className="space-y-3">
-      <section aria-label="Ümumi irəliləyiş" className={`px-5 py-4 ${panelClass}`}>
-        <div className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="font-medium">Ümumi irəliləyiş</span>
-          <span className="nums text-muted">
+      <section aria-label="Ümumi irəliləyiş" className={`px-4 sm:px-5 py-4 ${panelClass}`}>
+        {/* Dar ekranda sayğac bütöv şəkildə ikinci sətrə keçir, sözlər ortadan bölünmür */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
+          <span className="font-medium whitespace-nowrap">Ümumi irəliləyiş</span>
+          <span className="nums text-muted whitespace-nowrap">
             <b className="text-ink font-semibold">{done}</b> / {total} tamamlanıb · {percent}%
           </span>
         </div>
@@ -58,7 +59,7 @@ export function StatsCards({ tasks, user, now, archivedCount = 0, section, onSec
           return (
             <button key={key} type="button" disabled={empty} aria-pressed={pressed} aria-label={`${title}: ${n}`}
               onClick={() => onSection(pressed ? null : key)}
-              className={`min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-3 py-2 pointer-coarse:py-3 text-sm font-medium whitespace-nowrap transition-colors ${
                 empty ? 'text-muted cursor-default' : pressed ? TONE[tone].pressed : 'text-ink hover:bg-surface-2 cursor-pointer'
               }`}>
               <Icon className="hidden sm:block w-4 h-4 shrink-0 opacity-80" aria-hidden />

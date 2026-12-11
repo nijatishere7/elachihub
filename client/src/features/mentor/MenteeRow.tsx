@@ -109,9 +109,10 @@ export function MenteeRow({ mentee: m, onRemoved }: { mentee: MenteeProgress; on
           </span>
           <span className="nums text-sm text-muted sm:text-right">
             <span className="whitespace-nowrap">{m.doneTasks} / {m.totalTasks} təsdiqlənib</span>
-            {m.awaitingReview > 0 && <span className="text-accent-ink font-medium whitespace-nowrap"> · {m.awaitingReview} yoxlamada</span>}
-            {m.overdueTasks > 0 && <span className="text-danger-ink font-medium whitespace-nowrap"> · {m.overdueTasks} gecikir</span>}
-            {m.lateSubmissions > 0 && <span className="whitespace-nowrap"> · {m.lateSubmissions} gecikmiş təhvil</span>}
+            {/* Boşluq span-dan kənardadır: dar ekranda sətir "·"-dan əvvəl bölünür, mətn kəsilmir */}
+            {m.awaitingReview > 0 && <> <span className="text-accent-ink font-medium whitespace-nowrap">· {m.awaitingReview} yoxlamada</span></>}
+            {m.overdueTasks > 0 && <> <span className="text-danger-ink font-medium whitespace-nowrap">· {m.overdueTasks} gecikir</span></>}
+            {m.lateSubmissions > 0 && <> <span className="whitespace-nowrap">· {m.lateSubmissions} gecikmiş təhvil</span></>}
           </span>
         </Link>
 

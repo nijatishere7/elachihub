@@ -106,9 +106,9 @@ function ChangeMentorSection({ user }: { user: User }) {
           <label htmlFor="new-mentor-code" className={labelClass}>Yeni mentorun qrup kodu</label>
           <input id="new-mentor-code" type="text" required maxLength={40} autoComplete="off" spellCheck={false}
             value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ELC-7KQ2-X9PA"
-            className={`${inputClass} font-mono tracking-wide`} />
+            autoCapitalize="characters" className={`${inputClass} font-mono tracking-wide`} />
         </div>
-        <button type="submit" disabled={loading} className={secondaryButtonClass}>
+        <button type="submit" disabled={loading} className={`max-sm:w-full ${secondaryButtonClass}`}>
           {loading ? 'Gözləyin...' : 'Qoşulma sorğusu göndər'}
         </button>
       </form>

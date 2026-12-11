@@ -114,7 +114,7 @@ export function MenteeWaitingPage() {
           </label>
           <input id="code" type="text" required maxLength={40} autoComplete="off" spellCheck={false} value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ELC-7KQ2-X9PA"
-            className={`${inputClass} font-mono tracking-wide`} />
+            autoCapitalize="characters" className={`${inputClass} font-mono tracking-wide`} />
         </div>
         <button type="submit" disabled={loading} className={`w-full ${primaryButtonClass}`}>
           {loading ? 'Gözləyin...' : 'Qoşulma sorğusu göndər'}

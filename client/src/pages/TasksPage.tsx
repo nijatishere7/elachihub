@@ -228,7 +228,8 @@ export function TasksPage() {
         <section className="order-1 lg:order-2 lg:col-span-2 space-y-4" aria-labelledby="task-list-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="task-list-title" className="text-lg font-semibold">Tapşırıqlar</h2>
-            <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-surface-2 border border-line" role="group" aria-label="Növə görə süzgəc">
+            {/* Telefonda dörd bərabər sütun: axtarış sahəsi ilə eyni endədir və 320px-də də sınmır */}
+            <div className="grid grid-cols-4 w-full sm:w-auto sm:flex gap-1 p-1 rounded-lg bg-surface-2 border border-line" role="group" aria-label="Növə görə süzgəc">
               {TYPE_FILTERS.map(({ value, label }) => (
                 <button
                   key={value}
@@ -245,7 +246,7 @@ export function TasksPage() {
                       { replace: true }
                     )
                   }
-                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  className={`min-w-0 px-1 sm:px-3 py-1.5 pointer-coarse:py-2.5 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${
                     filter === value ? 'bg-raised text-primary-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-ink'
                   }`}
                 >
@@ -336,7 +337,7 @@ export function TasksPage() {
                   <details key={bucket} className="group" open={forced || (openState[bucket] ?? bucket !== 'done')}
                     onToggle={(e) => !forced && saveOpen(bucket, e.currentTarget.open)}>
                     <summary
-                      className={`-mx-2 flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden ${
+                      className={`-mx-2 flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md px-2 py-1 pointer-coarse:py-2.5 text-sm font-semibold hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden ${
                         bucket === 'overdue' ? 'text-danger-ink' : bucket === 'review' ? 'text-accent-ink' : 'text-muted hover:text-ink'
                       }`}>
                       <ChevronDown className="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" aria-hidden />
@@ -352,7 +353,7 @@ export function TasksPage() {
           {!loading && !section && archivedCount > 0 && (
             <details className="group" open={needle !== '' && archive !== null ? true : undefined}
               onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && archive === null && loadArchive()}>
-              <summary className="-mx-2 flex w-fit cursor-pointer list-none flex-wrap items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-muted hover:text-ink hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden">
+              <summary className="-mx-2 flex w-fit cursor-pointer list-none flex-wrap items-center gap-1.5 rounded-md px-2 py-1 pointer-coarse:py-2.5 text-sm font-semibold text-muted hover:text-ink hover:bg-surface-2 transition-colors [&::-webkit-details-marker]:hidden">
                 <ChevronDown className="w-4 h-4 transition-transform -rotate-90 group-open:rotate-0" aria-hidden />
                 Arxiv <span className="nums font-normal">({archivedCount})</span>
                 <span className="font-normal">· 14 gündən köhnə tamamlanmışlar</span>

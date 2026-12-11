@@ -124,20 +124,18 @@
   }
 }
 
-/*
- * Mobil formalar. Laysız (unlayered) yazılıb ki, Tailwind-in text-sm kimi utility siniflərini üstələsin.
- * iOS Safari 16px-dən kiçik şriftli sahəyə toxunanda ekranı böyüdür; telefonda bütün sahələr 16px olur.
- */
+/* iOS-un sahəyə toxunanda ekranı böyütməsi main.tsx-də söndürülür, ona görə sahələr ətraf mətnlə eyni ölçüdə (14px) qalır */
 @media (min-width: 640px) {
   html {
     scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
   }
 }
-@media (max-width: 639.98px) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-  textarea,
-  select {
-    font-size: 16px;
+/* Barmaqla rahat basılsın: onay qutuları toxunma ekranında böyükdür */
+@media (pointer: coarse) {
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 }
 

@@ -3,7 +3,7 @@ import { CheckCircle2, ChevronDown, Clock, Copy, Pencil, Trash2 } from 'lucide-r
 import api, { getErrorMessage } from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline, isoToLocalInput, localInputToIso } from '../../utils/datetime';
-import { iconButtonClass, inputClass, labelClass, smallPrimaryButtonClass, smallSecondaryButtonClass } from '../../components/ui';
+import { iconButtonClass, inputClass, labelClass, smallPrimaryButtonClass, smallSecondaryButtonClass, tapAreaClass } from '../../components/ui';
 import type { AttachmentRef, MenteeProgress, TaskItem, TaskStatus, User } from '../../types';
 import { AttachmentList } from '../attachments/AttachmentList';
 import { AttachmentPicker } from '../attachments/AttachmentPicker';
@@ -203,7 +203,7 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
               )}
               {collapsible && (hiddenCount > 0 || showAllRows) && (
                 <button type="button" onClick={() => setShowAllRows((v) => !v)} aria-expanded={showAllRows}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded py-1 text-sm font-medium text-muted hover:text-ink">
+                  className={`mt-2 inline-flex items-center gap-1.5 rounded py-1 text-sm font-medium text-muted hover:text-ink ${tapAreaClass}`}>
                   <ChevronDown className={`w-4 h-4 transition-transform ${showAllRows ? 'rotate-180' : ''}`} aria-hidden />
                   {showAllRows ? 'Yalnız yoxlama gözləyənlər' : `${shownRows.length > 0 ? 'Digər mentilər' : 'Mentilər'} (${hiddenCount})`}
                 </button>
@@ -214,10 +214,13 @@ export function TaskCard({ task, user, now, onChanged, highlighted, mentees = []
       )}
 
       <div className="mt-4 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-        <span className={`inline-flex items-center gap-1.5 ${isOverdue ? 'text-danger-ink font-medium' : ''}`}>
-          <Clock className="w-4 h-4" aria-hidden />
-          Son tarix: <time dateTime={task.deadline}>{formatDeadline(task.deadline)}</time>
-          {isOverdue && ' · gecikir'}
+        {/* Mətn bir span-dadır: dar ekranda sütunlara bölünmür, adi sətir kimi keçir */}
+        <span className={`inline-flex items-start gap-1.5 ${isOverdue ? 'text-danger-ink font-medium' : ''}`}>
+          <Clock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+          <span>
+            Son tarix: <time dateTime={task.deadline} className="whitespace-nowrap">{formatDeadline(task.deadline)}</time>
+            {isOverdue && <span className="whitespace-nowrap"> · gecikir</span>}
+          </span>
         </span>
         {status === 'done' && (
           <span className="inline-flex items-center gap-1.5 text-primary-ink font-medium">

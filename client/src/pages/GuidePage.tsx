@@ -53,7 +53,7 @@ export function GuidePage() {
           <li><b>Bölmələr:</b> "Yoxlama gözləyir", "Gecikən", "Bu gün", "Bu həftə", "Sonra", "Tamamlanıb" başlıqlarına basıb bölməni bağlaya və aça bilərsiniz. Seçiminiz bu cihazda yadda qalır. Axtarışda və ya süzgəcdə lazım olan bölmə özü açılır.</li>
           <li><b>Axtarış:</b> başlığa görə axtarır, arxivdəki tapşırıqlar da daxil olmaqla.</li>
           <li><b>Son tarix:</b> sahəyə basın, əvvəl günü seçin ("Bu gün", "Sabah", "1 həftə sonra" və ya təqvimdən), sonra saatı və dəqiqəni. Vaxt 24 saatlıq formatda və yerli vaxtınızladır. "←" ilə günə qayıda, "Hazır" ilə bağlaya bilərsiniz.</li>
-          <li><b>Telefonda</b> yeni tapşırıq forması siyahının yuxarısındakı "+ Yeni tapşırıq" sətrinə basanda açılır.</li>
+          <li><b>Telefonda</b> yeni tapşırıq forması siyahının yuxarısındakı "+ Yeni tapşırıq" (mentilərdə "+ Şəxsi tapşırıq əlavə edin") sətrinə basanda açılır.</li>
           <li><b>Şərhlər:</b> "Şərhlər" yanındakı kəhrəba dairə qarşı tərəfin yazdığı və sizin hələ açmadığınız şərhlərin sayıdır. Şərhləri açanda sayğac sıfırlanır.</li>
         </ul>
       </DocSection>

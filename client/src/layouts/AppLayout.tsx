@@ -18,7 +18,7 @@ interface LayoutContext {
 export const useLayoutContext = () => useOutletContext<LayoutContext>();
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+  `inline-flex items-center gap-1.5 px-3 py-2 pointer-coarse:min-h-11 rounded-lg text-sm font-medium transition-colors ${
     isActive ? 'bg-primary-soft text-primary-ink' : 'text-muted hover:text-ink hover:bg-surface-2'
   }`;
 
@@ -39,6 +39,27 @@ export function AppLayout() {
       });
   }, [user.role]);
 
+  // Telefonda başlıq aşağı sürüşdürəndə gizlənir, yuxarı sürüşdürəndə qayıdır: kiçik ekranın ~13%-ni tutmasın
+  const [headerHidden, setHeaderHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      // Başlıqda nəsə açıqdırsa (bildirişlər), gizlətmə
+      setHeaderHidden(y > last && y > 120 && !document.querySelector('header')?.contains(document.activeElement));
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  // Yeni səhifədə başlıq görünür (render zamanı yenilənir, effektlə yox)
+  const [headerPath, setHeaderPath] = useState(pathname);
+  if (headerPath !== pathname) {
+    setHeaderPath(pathname);
+    setHeaderHidden(false);
+  }
+
   // Səhifə dəyişdikcə gözləyən mentilərin sayını yenilə
   useEffect(() => {
     loadPending();
@@ -51,7 +72,9 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh bg-ground text-ink">
-      <header className="safe-top bg-surface border-b border-line sticky top-0 z-10">
+      <header className={`safe-top bg-surface border-b border-line sticky top-0 z-10 max-sm:transition-transform max-sm:duration-200 motion-reduce:transition-none ${
+        headerHidden ? 'max-sm:-translate-y-full' : ''
+      }`}>
         {/* Telefonda: 1-ci sətir nişan + zəng, 2-ci sətir menyu; geniş ekranda hamısı bir sətirdə */}
         <div className="safe-x max-w-6xl mx-auto py-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
             <NavLink to={PATHS.home} aria-label="ƏlaçıHub, əsas səhifə" className="rounded order-1">

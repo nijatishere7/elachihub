@@ -38,7 +38,8 @@ export function GroupPage() {
       <h1 className="sr-only">Qrupum</h1>
       <MentorPanel onMembersChanged={onMembersChanged} />
 
-      <section className={`p-5 sm:p-6 ${panelClass}`} aria-busy={loading}>
+      {/* Telefonda menti kartları birbaşa səhifədə: kart içində kart ikiqat boşluq yaradırdı */}
+      <section className={`max-sm:border-0 max-sm:bg-transparent max-sm:rounded-none sm:p-6 ${panelClass}`} aria-busy={loading}>
         <h2 className="text-lg font-semibold">
           Mentilər {!loading && <span className="nums text-muted font-normal">({sorted.length})</span>}
         </h2>
