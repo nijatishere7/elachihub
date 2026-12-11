@@ -133,9 +133,8 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
       <div ref={boxRef} className="relative">
         <button ref={triggerRef} id={id} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={panelId}
           aria-labelledby={`${id}-label ${id}`} onClick={toggle}
-          className={`w-full min-w-0 flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-surface border text-sm text-left cursor-pointer transition-colors hover:border-primary-ink ${
-            open ? 'border-primary-ink' : 'border-line-strong'
-          }`}>
+          className={`w-full min-w-0 flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-surface border text-sm text-left cursor-pointer transition-colors hover:border-primary-ink ${open ? 'border-primary-ink' : 'border-line-strong'
+            }`}>
           <CalendarDays className="w-4 h-4 shrink-0 text-primary-ink" aria-hidden />
           <span className={`min-w-0 truncate ${date ? 'text-ink' : 'text-muted'}`}>{date ? formatLocalDate(date) : 'Tarix seçin'}</span>
           <span className="ml-auto flex items-center gap-2 shrink-0">
@@ -152,9 +151,8 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
                 <div className="flex flex-wrap gap-1.5 mb-3">
                   {quick.map((q) => (
                     <button key={q.label} type="button" disabled={isOff(q.d)} aria-pressed={date === q.d} onClick={() => pick(q.d)}
-                      className={`px-2.5 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 ${
-                        date === q.d ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line-strong text-ink hover:bg-surface-2'
-                      }`}>
+                      className={`px-2.5 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 ${date === q.d ? 'border-primary bg-primary-soft text-primary-ink' : 'border-line-strong text-ink hover:bg-surface-2'
+                        }`}>
                       {q.label}
                     </button>
                   ))}
@@ -182,11 +180,10 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
                     return (
                       <button key={d} type="button" data-day={d} disabled={off} tabIndex={d === cursor ? 0 : -1}
                         aria-label={formatLocalDate(d)} aria-pressed={selected} onClick={() => pick(d)}
-                        className={`nums relative h-9 rounded-lg text-sm transition-colors ${
-                          selected ? 'bg-primary text-on-primary font-semibold'
+                        className={`nums relative h-9 rounded-lg text-sm transition-colors ${selected ? 'bg-primary text-on-primary font-semibold'
                             : off ? 'text-muted/50 cursor-default'
-                            : `${isToday ? 'font-semibold text-primary-ink' : 'text-ink'} hover:bg-surface-2 cursor-pointer`
-                        }`}>
+                              : `${isToday ? 'font-semibold text-primary-ink' : 'text-ink'} hover:bg-surface-2 cursor-pointer`
+                          }`}>
                         {Number(d.slice(8))}
                         {isToday && (
                           <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full ${selected ? 'bg-on-primary' : 'bg-primary'}`} aria-hidden />
@@ -237,7 +234,6 @@ export function DeadlineField({ id, label, value, onChange, minDate }: Props) {
           </div>
         )}
       </div>
-      <p className="mt-1.5 text-sm text-muted">Yerli vaxtınızla, 24 saatlıq formatda.</p>
     </div>
   );
 }

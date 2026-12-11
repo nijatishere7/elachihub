@@ -56,8 +56,8 @@ export function AttachmentPicker({ draft, id, label = 'Fayllar' }: Props) {
 
       {config && draft.enabled && (
         <p id={hintId} className="text-xs text-muted">
-          Ən çox {config.maxFiles} fayl · şəkil (jpg, png, webp) {formatBytes(config.limits.image)}, sənəd (pdf, Word, PowerPoint, Excel, zip){' '}
-          {formatBytes(config.limits.raw)}, video (mp4, webm, mov) {formatBytes(config.limits.video)}-a qədər
+          Ən çox {config.maxFiles} fayl · şəkil (jpg, png) {formatBytes(config.limits.image)}, sənəd (pdf, Word, PowerPoint){' '}
+          {formatBytes(config.limits.raw)}, video (mp4, mov) {formatBytes(config.limits.video)}-a qədər
         </p>
       )}
 
