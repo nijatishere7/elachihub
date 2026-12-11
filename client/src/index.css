@@ -81,13 +81,29 @@
     /* Fokuslanan sahə və #keçidlər yapışqan başlığın altında qalmasın (telefonda başlıq 2 sətirdir) */
     scroll-padding-top: calc(7rem + env(safe-area-inset-top));
     scroll-padding-bottom: calc(1rem + env(safe-area-inset-bottom));
-    background: var(--c-ground);
+    /* Səhifələr özü bg-ground rənglənir; html-in rəngi yalnız dartılma zolağında görünür: başlıqla eyni olsun ki, boşluq seçilməsin */
+    background: var(--c-surface);
     color: var(--c-ink);
     font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     accent-color: var(--c-primary);
     caret-color: var(--c-primary-ink);
-    scrollbar-color: var(--c-line-strong) transparent;
+  }
+  /* Telefonda yuxarı/aşağı "rezin" dartılma olmasın: yapışqan başlıq üstündə boş zolaq açılmasın (iOS 16+, Android) */
+  html,
+  body {
+    overscroll-behavior-y: none;
+    /* Eni ekrandan böyük element səhifəni yana sürüşdürməsin; clip (hidden yox) sticky başlığı pozmur */
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  /* Görünən sürüşdürmə zolağı heç yerdə olmasın (səhifə və daxili siyahılar barmaqla/təkərlə sürüşməyə davam edir) */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
   }
   ::selection {
     background: var(--c-accent-soft);
