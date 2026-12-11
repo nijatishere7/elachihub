@@ -636,9 +636,18 @@ router.post('/:id/feature', async (req: AuthRequest, res) => {
 
   // Paylaşma və status filtrdədir: menti eyni anda paylaşmanı bağlayıbsa, seçim yazılmır
   const filter = featured ? { taskId: task._id, menteeId, shareWithGroup: true, status: 'done' as const } : { taskId: task._id, menteeId };
-  const updated = await TaskProgress.findOneAndUpdate(filter, { $set: { featuredAt: featured ? new Date() : null } }, { returnDocument: 'after' });
-  if (!updated) throw new HttpError(409, 'Yalnız menti tərəfindən paylaşılmış və təsdiqlənmiş iş nümunə seçilə bilər');
-  res.json({ taskId: task._id, menteeId, progress: serializeProgress(updated, task.deadline) });
+  const featuredAt = featured ? new Date() : null;
+  const before = await TaskProgress.findOneAndUpdate(filter, { $set: { featuredAt } }, { returnDocument: 'before' });
+  if (!before) throw new HttpError(409, 'Yalnız menti tərəfindən paylaşılmış və təsdiqlənmiş iş nümunə seçilə bilər');
+
+  // Bildiriş yalnız ilk seçimdə: təkrar basanda müəllifə yenidən getmir
+  if (featured && !before.featuredAt) {
+    await notify([before.menteeId], 'submission_featured', `Mentorunuz ${quote(task.title)} tapşırığındakı işinizi qrupa nümunə kimi seçdi`, task._id, {
+      body: quote(task.title),
+    });
+  }
+  before.featuredAt = featuredAt;
+  res.json({ taskId: task._id, menteeId, progress: serializeProgress(before, task.deadline) });
 });
 
 /**

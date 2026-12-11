@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Plus, RotateCcw, X } from 'lucide-react';
+import { Check, Plus, RotateCcw, Star, Users, X } from 'lucide-react';
 import api from '../../services/api';
 import { useFeedback } from '../../context/FeedbackContext';
 import { formatDeadline } from '../../utils/datetime';
@@ -26,7 +26,13 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
     <div className={`py-3 space-y-2 ${needsReview ? '-mx-3 px-3 rounded-lg bg-accent-soft/60' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-medium">{a.mentee.fullName}</span>
-        <span>
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          {a.shareWithGroup && task.allowSharing !== false && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-line bg-surface-2 text-xs font-medium text-muted"
+              title="Menti bu işi qrup yoldaşları ilə paylaşıb">
+              <Users className="w-3 h-3" aria-hidden /> Paylaşılıb
+            </span>
+          )}
           <span className={`px-2 py-0.5 rounded-md border text-xs font-medium ${STATUS_CLASS[a.status]}`}>{statusLabel(a.status, task.type)}</span>
           {a.isLate && (a.status === 'submitted' || a.status === 'done') && <LateBadge />}
         </span>
@@ -64,6 +70,21 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
         )
       )}
 
+      {a.status === 'done' && a.shareWithGroup && task.allowSharing !== false && (
+        <button type="button" aria-pressed={!!a.featured}
+          onClick={() =>
+            run(
+              () => api.post(`/tasks/${task._id}/feature`, { menteeId: a.mentee._id, featured: !a.featured }),
+              a.featured ? 'Nümunə seçimi götürüldü' : `${a.mentee.fullName}: iş qrupa nümunə kimi seçildi`,
+              'Nümunə seçimi saxlanmadı'
+            ).catch(() => {})
+          }
+          className={a.featured ? featuredButtonClass : smallSecondaryButtonClass}>
+          <Star className={`w-3.5 h-3.5 ${a.featured ? 'fill-current' : ''}`} aria-hidden />
+          {a.featured ? 'Nümunə iş' : 'Nümunə kimi seç'}
+        </button>
+      )}
+
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <ProgressHistory history={a.history} />
         <CommentThread taskId={task._id} menteeId={a.mentee._id} menteeName={a.mentee.fullName} viewer="mentor"
@@ -72,6 +93,10 @@ export function ReviewRow({ task, assignee: a, run }: Props) {
     </div>
   );
 }
+
+// Seçilmiş vəziyyət: "Nümunə iş" nişanı ilə eyni kəhrəba tonda
+const featuredButtonClass =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors px-3 py-1.5 text-sm bg-accent-soft border border-accent/40 text-accent-ink';
 
 type Decision = 'approve' | 'request_changes';
 

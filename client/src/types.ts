@@ -119,6 +119,15 @@ export interface TaskItem {
   assignees?: Assignee[];
 }
 
+/** Qrup yoldaşının paylaşdığı, mentorun təsdiqlədiyi iş (yalnız bu sahələr gəlir) */
+export interface SharedSubmission {
+  author: { id: string; fullName: string };
+  submissionNote: string;
+  submittedAt: string | null;
+  featured: boolean;
+  attachments: Attachment[];
+}
+
 export interface MenteeProgress {
   menteeId: string;
   fullName: string;
@@ -157,7 +166,8 @@ export type NotificationType =
   | 'join_rejected'
   | 'removed_from_group'
   | 'comment'
-  | 'password_reset';
+  | 'password_reset'
+  | 'submission_featured';
 
 export interface AppNotification {
   id: string;
