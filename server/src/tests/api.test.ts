@@ -23,6 +23,7 @@ import { generateCode, hashCode } from '../utils/codes';
 import { storage } from '../services/storage';
 import { pusher, type PushMessage } from '../services/push';
 import PushSubscription from '../models/PushSubscription';
+import Notification from '../models/Notification';
 import { exportDatabase, importDatabase, readBackup } from '../services/backup';
 import { updateUser } from '../services/updateUser';
 
@@ -1534,5 +1535,48 @@ describe('Qrupla paylaşılan təhvillər: kim nəyi görür', () => {
     assert.equal((await api('DELETE', `/mentor/mentees/${s.sha.user.id}`, undefined, s.sh.token)).status, 200);
     assert.deepEqual((await shared(s.shTask._id, s.shb.token)).body, []);
     assert.equal((await shared(s.shTask._id, s.sha.token)).status, 404);
+  });
+});
+
+describe('reset-all skripti (ayrı prosesdə, test bazasında, ən sonda)', () => {
+  // Cloudinary açarları boş ötürülür: .env-də real açar olsa da, test heç vaxt real fayllara toxunmur
+  const runReset = async (args: string[]) => {
+    const { execFile } = await import('node:child_process');
+    const uri = mongo.getUri('elachihub_test');
+    assert.match(uri, /^mongodb:\/\/127\.0\.0\.1/);
+    const env = { ...process.env, MONGO_URI: uri, CLOUDINARY_CLOUD_NAME: '', CLOUDINARY_API_KEY: '', CLOUDINARY_API_SECRET: '' };
+    return new Promise<{ code: number; out: string }>((resolve) => {
+      execFile(process.execPath, ['--import', 'tsx', 'src/scripts/resetAll.ts', ...args], { env }, (err, stdout, stderr) =>
+        resolve({ code: err ? Number(err.code ?? 1) : 0, out: stdout + stderr })
+      );
+    });
+  };
+
+  test('--confirm olmadan yalnız sayları göstərir, heç nə silmir', async () => {
+    const users = await User.countDocuments();
+    assert.ok(users > 0);
+    const r = await runReset([]);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /Baza: mongodb:\/\/127\.0\.0\.1:\d+\/elachihub_test/);
+    assert.match(r.out, new RegExp(`users: ${users}`));
+    assert.match(r.out, /Heç nə silinmədi/);
+    assert.equal(await User.countDocuments(), users);
+  });
+
+  test('səhv baza adı ilə silmir', async () => {
+    const r = await runReset(['--confirm', 'elachihub']);
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /eyni deyil/);
+    assert.ok((await User.countDocuments()) > 0);
+  });
+
+  test('düzgün adla bütün kolleksiyaları boşaldır, indekslər qalır', async () => {
+    const r = await runReset(['--confirm', 'elachihub_test']);
+    assert.equal(r.code, 0, r.out);
+    for (const model of [User, Task, TaskProgress, Notification, MentorInvite]) {
+      assert.equal(await model.countDocuments(), 0, model.modelName);
+    }
+    const idx = await User.collection.indexes();
+    assert.ok(idx.some((i) => i.key.email === 1 && i.unique), 'email unikal indeksi qalmalıdır');
   });
 });
