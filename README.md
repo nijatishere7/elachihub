@@ -1,88 +1,177 @@
 # ƏlaçıHub
 
-Əlaçı Təqaüd Proqramı üçün mentor–menti platforması: tapşırıqlar, təhvil və yoxlama, irəliləyişin izlənməsi.
+Mentor–mentee platform for the Əlaçı Scholarship Program: tasks, submission and review, progress tracking.
 
-- **server/**: Node.js, Express 5, MongoDB (Mongoose), JWT, zod
-- **client/**: React 19, Vite, Tailwind CSS v4, PWA
+| Part | Stack |
+|---|---|
+| `server/` | Node.js, Express 5, MongoDB (Mongoose), JWT, zod |
+| `client/` | React 19, Vite, Tailwind CSS v4, PWA |
 
-## Necə işləyir
+## How it works
 
-Admin panel yoxdur, əlaqələr kodlarla qurulur:
+No admin panel. Everyone joins with codes:
 
-1. Koordinator terminalda birdəfəlik mentor kodu yaradır (`MNT-XXXX-XXXX`).
-2. Mentor həmin kodla qeydiyyatdan keçir və qrup kodu alır (`ELC-XXXX-XXXX`).
-3. Menti qrup kodu ilə qeydiyyatdan keçir, mentor təsdiqləyəndən sonra tapşırıqları görür.
+1. The coordinator creates a one-time mentor code in the terminal (`MNT-XXXX-XXXX`).
+2. The mentor signs up with it and gets a group code (`ELC-XXXX-XXXX`).
+3. Mentees sign up with the group code and see tasks once the mentor approves them.
 
-## İmkanlar
+## Features
 
-- **Tapşırıqlar:** qrup (bütün və ya seçilmiş mentilər), fərdi (bir menti), şəxsi (yalnız özü üçün). Həftəlik seriya (2–12 həftə), 14 gündən sonra arxiv.
-- **Təhvil və yoxlama:** menti link/qeyd və ya fayl ilə təhvil verir; mentor təsdiqləyir və ya səbəb yazıb düzəliş istəyir. Gecikmiş təhvil qeyd olunur, hər addım tarixçədə qalır. Hər tapşırıqda şərh yazışması var.
-- **Fayllar (Cloudinary):** tapşırığa material, təhvilə iş faylı. Ən çox 5 fayl; şəkil/sənəd 10 MB, video 50 MB. Fayl brauzerdən birbaşa Cloudinary-yə gedir, linklər 2 saat etibarlıdır. Tapşırıq və ya istifadəçi silinəndə fayllar da silinir.
-- **Bildirişlər:** tətbiqdə zəng ikonu + telefon/brauzer push bildirişləri (Web Push). Yeni tapşırıq, təhvil, yoxlama nəticəsi, şərh, son tarixə 24 saat qalması və qoşulma sorğuları üçün.
-- **PWA:** "Əsas ekrana əlavə et" ilə tətbiq kimi işləyir; internetsiz açılanda tətbiq qabığı keşdən yüklənir (məlumat keşlənmir). iPhone-da push yalnız quraşdırılmış tətbiqdə işləyir (iOS 16.4+).
-- **Şifrə bərpası:** mentor Qrupum-da menti adının yanındakı açar ikonu ilə birdəfəlik kod yaradır (1 saat, 5 səhv cəhd). Menti girişdə "Şifrənizi unutmusunuz?" keçidindən kodla yeni şifrə qoyur. Mentorlar üçün koordinator `reset-password` əmrindən istifadə edir.
-- **Təhlükəsizlik:** bcrypt, sorğu limiti, kodlar hash şəklində, şifrə dəyişəndə köhnə sessiyalar bağlanır, bütün girişlər zod ilə yoxlanılır.
+- **Tasks**
+  - Group (all or selected mentees), private (one mentee), personal (just for yourself).
+  - Weekly series (2–12 weeks).
+  - Archived after 14 days.
+- **Submission and review**
+  - Mentees submit a link/note or files.
+  - Mentors approve, or request changes with a reason.
+  - Late submissions are flagged.
+  - Every step is kept in the history, and each task has a comment thread.
+- **Files (Cloudinary)**
+  - Task materials and submission files.
+  - Up to 5 files. Images/documents up to 10 MB, videos up to 50 MB.
+  - Files upload straight from the browser; links are valid for 2 hours.
+  - Deleted along with their task or user.
+- **Notifications**
+  - In-app bell plus Web Push on phones and browsers.
+  - Sent for new tasks, submissions, review results, comments, a deadline 24 hours away, and join requests.
+- **PWA**
+  - Installable via "Add to Home Screen".
+  - The app shell loads offline; data is not cached.
+- **Password recovery**
+  - Mentees: the mentor makes a one-time code with the key icon next to the mentee's name in My Group (valid 1 hour, 5 wrong tries). The mentee enters it via "Şifrənizi unutmusunuz?" on the login page.
+  - Mentors: the coordinator runs `reset-password`.
+- **Security**
+  - bcrypt and rate limiting.
+  - Codes are stored hashed.
+  - Changing a password ends old sessions.
+  - All input is validated with zod.
 
-## Səhifələr
+> **Note:** on iPhone, push works only in the installed app (iOS 16.4+).
 
-- `/giris`, `/qeydiyyat`, `/sifre-berpa`: giriş, qeydiyyat, kodla şifrə bərpası
-- `/`: tapşırıqlar (vaxta görə qruplanır; `/?tapsiriq=<id>` birbaşa keçid)
-- `/qrupum` (mentor): qrup kodu, qoşulma sorğuları, mentilərin irəliləyişi, şifrə sıfırlama kodu
-- `/profil`: hesab, şifrə dəyişmə, push bildirişləri, (menti) mentor dəyişmə
-- `/gozleme` (menti): mentor təsdiqini gözləmə
-- `/sifre-yenile`: müvəqqəti şifrədən sonra məcburi dəyişmə
-- `/mexfilik`: məxfilik bildirişi (hamıya açıq)
-- `/beledci`: istifadəçi bələdçisi: quraşdırma, bildirişlər, fayl limitləri, şifrə (hamıya açıq)
+## Pages
 
-## Lokal işə salma
+| Route | Who | Purpose |
+|---|---|---|
+| `/giris`, `/qeydiyyat`, `/sifre-berpa` | all | Login, sign-up, password recovery with a code |
+| `/` | all | Tasks, grouped by time; `/?tapsiriq=<id>` links to one task |
+| `/qrupum` | mentor | Group code, join requests, mentee progress, password reset codes |
+| `/profil` | all | Account, password change, push settings, mentor switch (mentee) |
+| `/gozleme` | mentee | Waiting for mentor approval |
+| `/sifre-yenile` | all | Forced change after a temporary password |
+| `/mexfilik` | public | Privacy notice |
+| `/beledci` | public | User guide: install, notifications, file limits, passwords |
 
-Tələb: Node.js 20+.
+## Local setup
+
+Requires Node.js 20+.
+
+Server:
 
 ```powershell
-cd server; npm install; copy .env.example .env   # .env-i doldurun
-npm run dev          # real baza ilə
-npm run dev:memory   # müvəqqəti baza ilə demo (mentor kodları çap olunur)
+cd server; npm install; copy .env.example .env   # then fill in .env
+npm run dev          # uses the database in .env
+npm run dev:memory   # temporary in-memory demo DB (prints mentor codes)
 ```
+
+Client:
 
 ```powershell
 cd client; npm install; npm run dev
 ```
 
-Yoxlamalar:
+Checks:
 
 ```powershell
-cd server; npm test; npm run build    # API testləri yaddaşdakı bazada işləyir
-cd client; npm run lint; npm run build
+cd server; npm test; npm run build    # API tests run on an in-memory DB
+cd client; npm run lint; npm test; npm run build
 ```
 
-## İdarəetmə əmrləri (`server/`)
+## CLI scripts (`server/`)
 
-Əmrlər `.env`-dəki bazaya qoşulur.
+All scripts connect to the database in `.env`.
 
-| Əmr | Nə edir |
+| Command | What it does |
 |---|---|
-| `npm run mentor-invite -- --name "Ad Soyad" [--days 7]` | Mentor dəvət kodu (`--list`, `--revoke KOD`) |
-| `npm run reset-password -- --email ad@x.az` | Müvəqqəti şifrə; ilk girişdə dəyişmək məcburidir |
-| `npm run update-user -- --email ad@x.az [--name "Ad Soyad"] [--new-email yeni@x.az] [--yes]` | Ad və ya e-poçtdakı səhvi düzəldir; `--yes` olmadan yalnız dəyişikliyi göstərir |
-| `npm run transfer-mentees -- --from a@x.az --to b@x.az` | Mentiləri başqa mentora köçürür (`--mentee` ilə tək menti) |
-| `npm run deactivate-user -- --email ad@x.az [--undo]` | Hesabı silmədən bağlayır |
-| `npm run delete-user -- --email ad@x.az --yes` | İstifadəçini, tapşırıqlarını və fayllarını silir |
-| `npm run report [-- --out hesabat.csv]` | Qruplar üzrə irəliləyiş, istəyə görə CSV |
-| `npm run cleanup-files [-- --yes]` | Heç yerə bağlanmamış köhnə Cloudinary fayllarını silir |
-| `npm run backup [-- --out <qovluq>]` | Bütün bazanı `~/ElachiHub-backups/elachihub-backup-*.json.gz` faylına yazır (layihədən kənarda) |
-| `npm run restore -- --file <yol> [--yes]` | Nüsxəni geri yükləyir; `--yes` olmadan yalnız nə ediləcəyini göstərir |
-| `npm run reset-all [-- --confirm <baza-adı>]` | **Hər şeyi silir**: bütün kolleksiyalar və Cloudinary-dəki `elachihub/` faylları. `--confirm` olmadan yalnız sayları göstərir; silmək üçün baza adını yazın. İndekslər qalır; sonra yeni `mentor-invite` lazımdır |
+| `npm run mentor-invite -- --name "Ad Soyad" [--days 7]` | Mentor invite code (`--list`, `--revoke CODE`) |
+| `npm run reset-password -- --email ad@x.az` | Temporary password; must be changed at first login |
+| `npm run update-user -- --email ad@x.az [--name "Ad Soyad"] [--new-email yeni@x.az] [--yes]` | Fixes a name or email; without `--yes` it only previews |
+| `npm run transfer-mentees -- --from a@x.az --to b@x.az` | Moves mentees to another mentor (`--mentee` for one) |
+| `npm run deactivate-user -- --email ad@x.az [--undo]` | Blocks an account without deleting it |
+| `npm run delete-user -- --email ad@x.az --yes` | Deletes a user, their tasks and their files |
+| `npm run report [-- --out hesabat.csv]` | Progress by group, optional CSV |
+| `npm run cleanup-files [-- --yes]` | Deletes old Cloudinary files not linked to anything |
+| `npm run backup [-- --out <dir>]` | Writes the whole DB to `~/ElachiHub-backups/elachihub-backup-*.json.gz` (outside the project) |
+| `npm run restore -- --file <path> [--yes]` | Restores a backup; without `--yes` it only previews |
+| `npm run reset-all [-- --confirm <db-name>]` | **Deletes everything** (see note) |
+
+> **`reset-all`:** wipes all collections and the Cloudinary `elachihub/` folder.
+> - Without `--confirm` it only shows counts; to delete, type the database name.
+> - Indexes are kept.
+> - Afterwards, create a new `mentor-invite`.
 
 ## Production
 
-- **Server (Render):** root `server`, build `npm ci --include=dev && npm run build`, start `npm start`.
-  Mühit dəyişənləri: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET` (48+ bayt təsadüfi), `CLIENT_ORIGIN`, `TRUST_PROXY=1`.
-- **Client (Vercel):** root `client`, `VITE_API_URL=https://<server>/api`. `vercel.json` SPA yönləndirməsini və `sw.js` keşini idarə edir.
-- **Fayllar (istəyə bağlı):** `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Boşsa fayl əlavə etmək gizlənir.
-- **Push (istəyə bağlı):** `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (açarları dəyişməyin, yoxsa cihazlar yenidən yazılmalıdır). Boşsa yalnız tətbiqdaxili bildirişlər işləyir.
-- **Xatırlatmalar (pulsuz Render üçün vacib):** server boş qalanda yatır və daxili taymer dayanır. `CRON_SECRET` (32+ simvol) təyin edin və [cron-job.org](https://cron-job.org)-da 10 dəqiqədən bir `POST https://<server>/api/internal/reminders` işi yaradın, başlıq: `Authorization: Bearer <CRON_SECRET>`. Bu həm serveri oyadır, həm də xatırlatmaları göndərir. Fayl yükləmə aktivdirsə, ikinci iş yaradın: **gündə bir dəfə** `POST https://<server>/api/internal/cleanup-files` (eyni başlıq), heç yerə bağlanmamış 24 saatdan köhnə faylları Cloudinary-dən silir. Cloudinary Admin API saatlıq limitlidir, bunu tez-tez çağırmayın.
-- **Monitorinq:** Render-də Health Check Path = `/api/health` yazın (baza bağlantısı yoxdursa 503 qaytarır). İstəsəniz UptimeRobot-da eyni ünvana pulsuz yoxlama qurun. Server xətaları `[server error]`, brauzer xətaları `[client error]` sözü ilə Render loglarındadır.
-- **MongoDB Atlas:** Network Access-də Render-in çıxış IP-lərinə (servis → Connect → Outbound) və skript işlədəndə müvəqqəti öz IP-nizə icazə verin; baza istifadəçisinin şifrəsi güclü olsun.
-- **Ehtiyat nüsxəsi:** Atlas M0-da avtomatik nüsxə yoxdur. Həftədə bir `npm run backup` işlədin. Fayl şifrələnmir və içində bütün istifadəçi məlumatları (e-poçtlar, şifrə heşləri) var: OneDrive/Dropbox kimi sinxron qovluqda saxlamayın, kənara köçürəndə şifrələnmiş arxivə (məs. 7-Zip AES-256) qoyun.
+### Server (Render)
 
-`JWT_SECRET` yaratmaq: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+- Root `server`.
+- Build: `npm ci --include=dev && npm run build`.
+- Start: `npm start`.
+- Env: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET` (48+ random bytes), `CLIENT_ORIGIN`, `TRUST_PROXY=1`.
+
+Generate `JWT_SECRET`:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+### Client (Vercel)
+
+- Root `client`, `VITE_API_URL=https://<server>/api`.
+- `vercel.json` handles the SPA rewrite and `sw.js` caching.
+
+### Files: Cloudinary (optional)
+
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+- If empty, file upload is hidden.
+
+### Push: Web Push (optional)
+
+- Generate keys with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+- If empty, only in-app notifications work.
+
+> **Note:** don't change the VAPID keys later, or every device must subscribe again.
+
+### Reminders: cron (required on free Render)
+
+1. Set `CRON_SECRET` (32+ chars).
+2. On [cron-job.org](https://cron-job.org), add a job every 10 minutes:
+   - `POST https://<server>/api/internal/reminders`
+   - Header: `Authorization: Bearer <CRON_SECRET>`
+   - It wakes the server and sends reminders.
+3. If file upload is on, add a second job **once a day**:
+   - `POST https://<server>/api/internal/cleanup-files` (same header)
+   - It deletes unlinked Cloudinary files older than 24 hours.
+
+> **Notes:**
+> - Free Render sleeps when idle, and the built-in timer stops with it.
+> - The Cloudinary Admin API has an hourly limit, so don't call cleanup more often.
+
+### Monitoring
+
+- Render: set Health Check Path to `/api/health`; it returns 503 if the DB is down.
+- Optional: a free UptimeRobot check on the same URL.
+- Errors appear in the Render logs tagged `[server error]` and `[client error]`.
+
+### MongoDB Atlas
+
+- Network Access: allow Render's outbound IPs (service → Connect → Outbound).
+- Add your own IP temporarily while running scripts.
+- Use a strong DB user password.
+
+### Backups
+
+- Atlas M0 has no automatic backups: run `npm run backup` weekly.
+
+> **Note:** backup files are not encrypted and hold all user data (emails, password hashes).
+> - Don't keep them in synced folders (OneDrive, Dropbox).
+> - Put them in an encrypted archive (e.g. 7-Zip AES-256) before moving them anywhere.
