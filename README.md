@@ -89,5 +89,3 @@ cd ../client
 npm install
 npm run dev
 ```
-
-Checks, CLI scripts and deployment (Render, Vercel, Cloudinary, Web Push, cron, backups): see [docs/OPERATIONS.md](docs/OPERATIONS.md).
